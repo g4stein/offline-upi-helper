@@ -1,0 +1,5 @@
+ZXing Core 3.5.3
+Copyright (c) the ZXing authors and contributors.
+Project: https://github.com/zxing/zxing/tree/zxing-3.5.3
+Bundled without source modifications, under Apache License, Version 2.0.
+See ZXing-LICENSE.txt for the full license terms.
