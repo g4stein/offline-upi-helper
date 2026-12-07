@@ -1,6 +1,7 @@
 package dev.g4stein.shiftpay;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -113,7 +114,9 @@ public final class MainActivity extends Activity {
         }
     }
     // Android 13+ uses the OnBackInvokedCallback below (opted in via the manifest), which keeps
-    // in-app back working with predictive back on Android 16. Android 10-12 still call this.
+    // in-app back working with predictive back on Android 16. Android 10-12 (minSdk 29) have no
+    // platform alternative to this method, and the app avoids an AndroidX dependency for it.
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
         if (!"home".equals(screen)) {cacheManual();showHome();} else super.onBackPressed();
