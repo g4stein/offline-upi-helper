@@ -14,6 +14,12 @@ android {
         versionCode 1
         versionName '0.1.0'
     }
+    testOptions {
+        unitTests.all {
+            // Parser cases shared with the web app (web/), see testdata/upi-qr-vectors.json.
+            systemProperty 'upiVectors', rootProject.file('testdata/upi-qr-vectors.json').path
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -23,4 +29,6 @@ android {
 dependencies {
     implementation 'com.google.zxing:core:3.5.3'
     testImplementation 'junit:junit:4.13.2'
+    // android.jar only has stub org.json classes on the JVM; the shared-vector test needs the real one.
+    testImplementation 'org.json:json:20260814'
 }
