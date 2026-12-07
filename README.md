@@ -39,7 +39,7 @@ The debug APK is normally produced at `app/build/outputs/apk/debug/app-debug.apk
 - No silent dialing, accessibility automation, overlay over the PIN screen, or automatic SIM selection. Clipboard paste in a carrier dialog is device-dependent.
 - No carrier compatibility, app-store approval, or payment confirmation is implied by a successful APK build.
 
-[Privacy notice](docs/PRIVACY.md) · [Phone field test](docs/FIELD_TEST.md) · [Play release gates](docs/RELEASE.md) · [Audit notes](docs/AUDIT.md)
+[Privacy notice](docs/PRIVACY.md) · [Phone field test](docs/FIELD_TEST.md) · [Play release gates](docs/RELEASE.md)
 
 ## Official references
 
