@@ -35,6 +35,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.BinaryBitmap;
@@ -110,8 +112,23 @@ public final class MainActivity extends Activity {
             b.putBoolean("ack",checkoutAccepted!=null&&checkoutAccepted.isChecked());
         }
     }
+    // Android 13+ uses the OnBackInvokedCallback below (opted in via the manifest), which keeps
+    // in-app back working with predictive back on Android 16. Android 10-12 still call this.
+    @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
         if (!"home".equals(screen)) {cacheManual();showHome();} else super.onBackPressed();
+    }
+    private OnBackInvokedCallback backToHome;
+    private boolean backRegistered;
+    private void syncBack(){
+        if(Build.VERSION.SDK_INT<33)return;
+        boolean inner=!"home".equals(screen);
+        if(backToHome==null)backToHome=()->{cacheManual();showHome();};
+        if(inner&&!backRegistered){
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,backToHome);backRegistered=true;
+        }else if(!inner&&backRegistered){
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backToHome);backRegistered=false;
+        }
     }
     private int dp(float n) {return (int)(getResources().getDisplayMetrics().density*n+.5f);}
     private LinearLayout vertical() {LinearLayout a=new LinearLayout(this);a.setOrientation(LinearLayout.VERTICAL);return a;}
@@ -177,7 +194,7 @@ public final class MainActivity extends Activity {
         View fill=new View(this);top.addView(fill,new LinearLayout.LayoutParams(0,1,1));
         if ("home".equals(which)) top.addView(action("Guide",false,this::showHelp),new LinearLayout.LayoutParams(-2,-2));
         else top.addView(action("Home",false,()->{cacheManual();showHome();}),new LinearLayout.LayoutParams(-2,-2));
-        add(page,top);space(page,15);
+        add(page,top);space(page,15);syncBack();
     }
     private void showHome(){
         scaffold("home");
