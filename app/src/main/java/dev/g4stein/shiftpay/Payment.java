@@ -2,8 +2,6 @@ package dev.g4stein.shiftpay;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
@@ -23,6 +21,8 @@ public final class Payment {
             "[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}@[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}");
     private static final Pattern AMOUNT = Pattern.compile("[0-9]{1,7}(?:\\.[0-9]{1,2})?");
     private static final Pattern KEY = Pattern.compile("[a-z0-9_]{1,32}");
+    private static final Pattern ZERO = Pattern.compile("0{1,7}(?:\\.0{1,2})?");
+    private static final String PREFIX = "upi://pay?";
 
     public final String vpa;
     public final String name;
@@ -46,20 +46,16 @@ public final class Payment {
             throw invalid("Scan or paste a valid UPI payment QR.");
         }
         rejectUnsafeCharacters(payload);
-        URI uri;
-        try {
-            uri = new URI(payload.trim());
-        } catch (URISyntaxException e) {
-            throw invalid("The UPI link has invalid formatting.");
-        }
-        if (!"upi".equalsIgnoreCase(uri.getScheme()) || !"pay".equalsIgnoreCase(uri.getRawAuthority())
-                || !"".equals(uri.getRawPath()) || uri.getRawFragment() != null
-                || uri.getRawQuery() == null || uri.getRawQuery().isEmpty()) {
+        // Parsed by hand instead of java.net.URI: many printed shop QRs carry raw spaces or
+        // symbols in pn/tn, which URI rejects. Keys, the VPA and amounts stay strictly validated.
+        String link = payload.trim();
+        if (!link.regionMatches(true, 0, PREFIX, 0, PREFIX.length()) || link.indexOf('#') >= 0
+                || link.length() == PREFIX.length()) {
             throw invalid("This is not a supported UPI payment QR.");
         }
 
         Map<String, String> fields = new HashMap<>();
-        String[] entries = uri.getRawQuery().split("&", -1);
+        String[] entries = link.substring(PREFIX.length()).split("&", -1);
         if (entries.length > 48) throw invalid("The UPI link contains too many fields.");
         for (String entry : entries) {
             int pos = entry.indexOf('=');
@@ -74,7 +70,7 @@ public final class Payment {
         }
 
         String currency = fields.get("cu");
-        if (currency != null && !"INR".equalsIgnoreCase(currency)) {
+        if (currency != null && !currency.trim().isEmpty() && !"INR".equalsIgnoreCase(currency.trim())) {
             throw invalid("Only INR amounts are supported.");
         }
         // These fields are only caution signals. References, notes and signatures aren't forwarded.
@@ -85,8 +81,19 @@ public final class Payment {
         String reference = safeText(fields.get("tr"), 128, "reference");
         if (reference.isEmpty()) reference = safeText(fields.get("tid"), 128, "reference");
         return new Payment(validatedVpa(fields.get("pa")), safeText(fields.get("pn"), 96, "name"),
-                safeText(fields.get("tn"), 160, "note"), reference,
-                fields.containsKey("am") ? validatedAmount(fields.get("am")) : "", dynamic);
+                safeText(fields.get("tn"), 160, "note"), reference, qrAmount(fields.get("am")), dynamic);
+    }
+
+    /** Static QRs often carry am= or am=0 to mean "payer enters the amount". */
+    private static String qrAmount(String raw) {
+        if (raw == null) return "";
+        String value = raw.trim();
+        if (value.isEmpty() || ZERO.matcher(value).matches()) return "";
+        try {
+            return validatedAmount(value);
+        } catch (IllegalArgumentException e) {
+            throw invalid("The amount in this QR isn't usable: " + e.getMessage());
+        }
     }
 
     public static Payment manual(String vpa, String name, String amount) {

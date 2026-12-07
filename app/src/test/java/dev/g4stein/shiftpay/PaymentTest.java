@@ -64,10 +64,30 @@ public class PaymentTest {
     }
 
     @Test public void rejectsForeignCurrencyAndInvalidEmbeddedAmounts() {
-        for (String suffix : new String[]{"&cu=USD", "&cu=", "&am=", "&am=-10",
-                "&am=NaN", "&am=1E2", "&am=50.001", "&am=5000.01", "&am=0"}) {
+        for (String suffix : new String[]{"&cu=USD", "&am=-10", "&am=-0",
+                "&am=NaN", "&am=1E2", "&am=50.001", "&am=5000.01", "&am=0.000"}) {
             rejects(() -> Payment.parse(BASE + suffix));
         }
+    }
+
+    @Test public void acceptsCommonPrintedShopQrShapes() {
+        Payment spaced = Payment.parse("upi://pay?pa=ram.kirana@okaxis&pn=Ram Kirana Store&tn=Milk | bread&cu=INR");
+        assertEquals("ram.kirana@okaxis", spaced.vpa);
+        assertEquals("Ram Kirana Store", spaced.name);
+        assertEquals("Milk | bread", spaced.note);
+        assertEquals("A&B", Payment.parse(BASE + "&pn=A%26B").name);
+        assertEquals("shop@bank", Payment.parse("  UPI://PAY?pa=shop@bank  ").vpa);
+        rejects(() -> Payment.parse(BASE.replace("shop", "sh op")));
+        rejects(() -> Payment.parse("upi://pay?p a=shop@bank"));
+    }
+
+    @Test public void emptyOrZeroQrAmountMeansPayerEntersIt() {
+        for (String suffix : new String[]{"&am=", "&am=0", "&am=0.00", "&am=00.0", "&am= 0 "}) {
+            Payment payment = Payment.parse(BASE + suffix + "&cu=INR");
+            assertEquals(suffix, "", payment.amount);
+        }
+        assertEquals("", Payment.parse(BASE + "&cu=").amount);
+        assertEquals("10.00", Payment.parse(BASE + "&am=10&cu=inr").amount);
     }
 
     @Test public void manualAmountNormalizesAndChecksBoundaries() {
