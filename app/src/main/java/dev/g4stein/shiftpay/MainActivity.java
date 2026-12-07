@@ -133,6 +133,17 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backToHome);backRegistered=false;
         }
     }
+    /** Vertical column that fills the available width up to a readable maximum. */
+    @SuppressLint("ViewConstructor")
+    private static final class MaxWidthColumn extends LinearLayout {
+        private final int max;
+        MaxWidthColumn(android.content.Context context,int max){super(context);this.max=max;setOrientation(VERTICAL);}
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED&&MeasureSpec.getSize(widthSpec)>max)
+                widthSpec=MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY);
+            super.onMeasure(widthSpec,heightSpec);
+        }
+    }
     private int dp(float n) {return (int)(getResources().getDisplayMetrics().density*n+.5f);}
     private LinearLayout vertical() {LinearLayout a=new LinearLayout(this);a.setOrientation(LinearLayout.VERTICAL);return a;}
     private LinearLayout horizontal() {LinearLayout a=new LinearLayout(this);a.setGravity(Gravity.CENTER_VERTICAL);return a;}
@@ -173,24 +184,20 @@ public final class MainActivity extends Activity {
     private void scaffold(String which) {
         viewGeneration++;screen=which;vpaField=null;nameField=null;manualAmount=null;amountField=null;checkoutAccepted=null;
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
-        scroll.setClipToPadding(false);
-        if (Build.VERSION.SDK_INT>=30) scroll.setOnApplyWindowInsetsListener((v,w)->{
+        // Android 15+ (enforced for targetSdk 35+, no opt-out at 36) draws edge-to-edge. Pad the
+        // scroller by bars, cutout and keyboard, and clip to that padding so scrolled content
+        // never sits under the status-bar icons or the navigation bar.
+        scroll.setClipToPadding(true);
+        if (Build.VERSION.SDK_INT>=35) scroll.setOnApplyWindowInsetsListener((v,w)->{
           android.graphics.Insets a=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-          if(getApplicationInfo().targetSdkVersion>=35&&Build.VERSION.SDK_INT>=35) {
-              int ime=w.getInsets(WindowInsets.Type.ime()).bottom;
-              v.setPadding(a.left,a.top,a.right,Math.max(a.bottom,ime));
-              if(page!=null) {
-                  android.view.ViewGroup.LayoutParams lp=page.getLayoutParams();
-                  int width=Math.min(dp(610),Math.max(dp(160),v.getWidth()-a.left-a.right));
-                  if(v.getWidth()>0&&lp!=null&&lp.width!=width){lp.width=width;page.setLayoutParams(lp);}
-              }
-          }
+          int ime=w.getInsets(WindowInsets.Type.ime()).bottom;
+          v.setPadding(a.left,a.top,a.right,Math.max(a.bottom,ime));
           return w;
         });
         LinearLayout center=vertical(); center.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        page=vertical();page.setPadding(dp(18),dp(15),dp(18),dp(26));page.setFocusableInTouchMode(true);
-        int cap=Math.min(getResources().getDisplayMetrics().widthPixels,dp(610));
-        center.addView(page,new LinearLayout.LayoutParams(cap,-2));
+        page=new MaxWidthColumn(this,dp(610));page.setPadding(dp(18),dp(15),dp(18),dp(26));page.setFocusableInTouchMode(true);
+        // Width follows the padded scroller at measure time, so side insets in landscape are respected.
+        center.addView(page,new LinearLayout.LayoutParams(-1,-2));
         scroll.addView(center,new ScrollView.LayoutParams(-1,-2));setContentView(scroll);page.requestFocus();
         LinearLayout top=horizontal();
         Button mark=action("SignalPay",false,()->{cacheManual();showHome();});top.addView(mark,new LinearLayout.LayoutParams(-2,-2));

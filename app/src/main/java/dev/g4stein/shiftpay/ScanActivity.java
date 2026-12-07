@@ -23,6 +23,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -74,7 +75,18 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(INK);
         getWindow().setNavigationBarColor(INK);
-        getWindow().getDecorView().setSystemUiVisibility(0);
+        // The app theme asks for dark bar icons; this screen is dark, so clear that explicitly.
+        // On API 30+ the insets controller is authoritative; setSystemUiVisibility is legacy.
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().getDecorView().post(() -> {
+                WindowInsetsController bars = getWindow().getInsetsController();
+                if (bars != null) bars.setSystemBarsAppearance(0,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            });
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(0);
+        }
 
         FrameLayout page = new FrameLayout(this);
         page.setBackgroundColor(INK);
