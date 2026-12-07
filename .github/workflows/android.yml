@@ -21,15 +21,13 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Test, lint and build debug APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
-      - name: Verify APK signature and permission boundary
-        shell: bash
-        run: |
-          set -euo pipefail
-          apk="app/build/outputs/apk/debug/app-debug.apk"
-          tools="${ANDROID_HOME}/build-tools/35.0.0"
-          "$tools/apksigner" verify "$apk"
-          permissions=$("$tools/aapt" dump permissions "$apk" | sed -n "s/^uses-permission: name='\([^']*\)'.*/\1/p" | sort -u)
-          test "$permissions" = "android.permission.CAMERA"
+      - name: Test the contract checker
+        run: python3 -m unittest discover -s tools
+      - name: Verify Android source and APK contract
+        run: >-
+          python3 tools/check_contract.py
+          --apk app/build/outputs/apk/debug/app-debug.apk
+          --build-tools "${ANDROID_HOME}/build-tools/35.0.0"
       - uses: actions/upload-artifact@v4
         with:
           name: signalpay-helper-test-apk
