@@ -1,6 +1,7 @@
 package dev.g4stein.signalpay;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.BeforeClass;
 import org.junit.Test;
@@ -29,7 +30,7 @@ public class SharedVectorsTest {
         assertEquals("vector file version", 1, vectors.getInt("version"));
     }
 
-    @Test public void parseCases() {
+    @Test public void parseCases() throws JSONException {
         JSONArray cases = vectors.getJSONArray("parse");
         assertTrue("parse cases present", cases.length() > 0);
         Set<String> ids = new HashSet<>();
@@ -59,7 +60,7 @@ public class SharedVectorsTest {
         assertNoFailures(failures);
     }
 
-    @Test public void manualCases() {
+    @Test public void manualCases() throws JSONException {
         JSONArray cases = vectors.getJSONArray("manual");
         List<String> failures = new ArrayList<>();
         for (int i = 0; i < cases.length(); i++) {
@@ -81,7 +82,7 @@ public class SharedVectorsTest {
         assertNoFailures(failures);
     }
 
-    @Test public void amountCases() {
+    @Test public void amountCases() throws JSONException {
         JSONArray cases = vectors.getJSONArray("amount");
         List<String> failures = new ArrayList<>();
         for (int i = 0; i < cases.length(); i++) {
@@ -99,7 +100,7 @@ public class SharedVectorsTest {
         assertNoFailures(failures);
     }
 
-    private static String input(JSONObject c) {
+    private static String input(JSONObject c) throws JSONException {
         StringBuilder text = new StringBuilder(c.getString("input"));
         JSONObject append = c.optJSONObject("inputAppend");
         if (append != null) {
