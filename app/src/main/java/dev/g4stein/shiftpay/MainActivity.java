@@ -1,6 +1,7 @@
 package dev.g4stein.shiftpay;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -35,6 +36,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.BinaryBitmap;
@@ -110,8 +113,36 @@ public final class MainActivity extends Activity {
             b.putBoolean("ack",checkoutAccepted!=null&&checkoutAccepted.isChecked());
         }
     }
+    // Android 13+ uses the OnBackInvokedCallback below (opted in via the manifest), which keeps
+    // in-app back working with predictive back on Android 16. Android 10-12 (minSdk 29) have no
+    // platform alternative to this method, and the app avoids an AndroidX dependency for it.
+    @SuppressLint("GestureBackNavigation")
+    @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
         if (!"home".equals(screen)) {cacheManual();showHome();} else super.onBackPressed();
+    }
+    private OnBackInvokedCallback backToHome;
+    private boolean backRegistered;
+    private void syncBack(){
+        if(Build.VERSION.SDK_INT<33)return;
+        boolean inner=!"home".equals(screen);
+        if(backToHome==null)backToHome=()->{cacheManual();showHome();};
+        if(inner&&!backRegistered){
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,backToHome);backRegistered=true;
+        }else if(!inner&&backRegistered){
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backToHome);backRegistered=false;
+        }
+    }
+    /** Vertical column that fills the available width up to a readable maximum. */
+    @SuppressLint("ViewConstructor")
+    private static final class MaxWidthColumn extends LinearLayout {
+        private final int max;
+        MaxWidthColumn(android.content.Context context,int max){super(context);this.max=max;setOrientation(VERTICAL);}
+        @Override protected void onMeasure(int widthSpec,int heightSpec){
+            if(MeasureSpec.getMode(widthSpec)!=MeasureSpec.UNSPECIFIED&&MeasureSpec.getSize(widthSpec)>max)
+                widthSpec=MeasureSpec.makeMeasureSpec(max,MeasureSpec.EXACTLY);
+            super.onMeasure(widthSpec,heightSpec);
+        }
     }
     private int dp(float n) {return (int)(getResources().getDisplayMetrics().density*n+.5f);}
     private LinearLayout vertical() {LinearLayout a=new LinearLayout(this);a.setOrientation(LinearLayout.VERTICAL);return a;}
@@ -153,31 +184,27 @@ public final class MainActivity extends Activity {
     private void scaffold(String which) {
         viewGeneration++;screen=which;vpaField=null;nameField=null;manualAmount=null;amountField=null;checkoutAccepted=null;
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
-        scroll.setClipToPadding(false);
-        if (Build.VERSION.SDK_INT>=30) scroll.setOnApplyWindowInsetsListener((v,w)->{
+        // Android 15+ (enforced for targetSdk 35+, no opt-out at 36) draws edge-to-edge. Pad the
+        // scroller by bars, cutout and keyboard, and clip to that padding so scrolled content
+        // never sits under the status-bar icons or the navigation bar.
+        scroll.setClipToPadding(true);
+        if (Build.VERSION.SDK_INT>=35) scroll.setOnApplyWindowInsetsListener((v,w)->{
           android.graphics.Insets a=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-          if(getApplicationInfo().targetSdkVersion>=35&&Build.VERSION.SDK_INT>=35) {
-              int ime=w.getInsets(WindowInsets.Type.ime()).bottom;
-              v.setPadding(a.left,a.top,a.right,Math.max(a.bottom,ime));
-              if(page!=null) {
-                  android.view.ViewGroup.LayoutParams lp=page.getLayoutParams();
-                  int width=Math.min(dp(610),Math.max(dp(160),v.getWidth()-a.left-a.right));
-                  if(v.getWidth()>0&&lp!=null&&lp.width!=width){lp.width=width;page.setLayoutParams(lp);}
-              }
-          }
+          int ime=w.getInsets(WindowInsets.Type.ime()).bottom;
+          v.setPadding(a.left,a.top,a.right,Math.max(a.bottom,ime));
           return w;
         });
         LinearLayout center=vertical(); center.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        page=vertical();page.setPadding(dp(18),dp(15),dp(18),dp(26));page.setFocusableInTouchMode(true);
-        int cap=Math.min(getResources().getDisplayMetrics().widthPixels,dp(610));
-        center.addView(page,new LinearLayout.LayoutParams(cap,-2));
+        page=new MaxWidthColumn(this,dp(610));page.setPadding(dp(18),dp(15),dp(18),dp(26));page.setFocusableInTouchMode(true);
+        // Width follows the padded scroller at measure time, so side insets in landscape are respected.
+        center.addView(page,new LinearLayout.LayoutParams(-1,-2));
         scroll.addView(center,new ScrollView.LayoutParams(-1,-2));setContentView(scroll);page.requestFocus();
         LinearLayout top=horizontal();
         Button mark=action("SignalPay",false,()->{cacheManual();showHome();});top.addView(mark,new LinearLayout.LayoutParams(-2,-2));
         View fill=new View(this);top.addView(fill,new LinearLayout.LayoutParams(0,1,1));
         if ("home".equals(which)) top.addView(action("Guide",false,this::showHelp),new LinearLayout.LayoutParams(-2,-2));
         else top.addView(action("Home",false,()->{cacheManual();showHome();}),new LinearLayout.LayoutParams(-2,-2));
-        add(page,top);space(page,15);
+        add(page,top);space(page,15);syncBack();
     }
     private void showHome(){
         scaffold("home");
@@ -380,12 +407,29 @@ public final class MainActivity extends Activity {
     }
     private void savePayee(){
         if(review==null||demo())return;
+        final Payment payee=review;
         JSONArray arr=list("saved");
-        for(int i=0;i<arr.length();i++){JSONObject var=arr.optJSONObject(i);if(var!=null&&review.vpa.equalsIgnoreCase(var.optString("vpa"))){toast("Payee already saved");return;}}
-        JSONArray next=new JSONArray();
-        try{next.put(new JSONObject().put("vpa",review.vpa).put("name",review.name));}
-        catch(JSONException e){toast("Couldn't save the payee");return;}
-        for(int i=0;i<Math.min(29,arr.length());i++)next.put(arr.optJSONObject(i));write("saved",next);toast("Payee saved locally");
+        for(int i=0;i<arr.length();i++){JSONObject var=arr.optJSONObject(i);if(var!=null&&payee.vpa.equalsIgnoreCase(var.optString("vpa"))){toast("Payee already saved");return;}}
+        // A QR's pn is chosen by whoever printed the QR. Only a label the user types is saved.
+        final EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(16);e.setHint("e.g. Corner shop");
+        e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});
+        if(reviewRaw==null)e.setText(payee.name);
+        new AlertDialog.Builder(this).setTitle("Save "+payee.vpa).setView(e)
+            .setMessage("Add your own label (optional). The name inside a QR isn't saved because anyone can print it.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->storePayee(payee.vpa,e.getText().toString())).show();
+    }
+    private void storePayee(String vpa,String typed){
+        final String own;
+        try{own=Payment.manual(vpa,typed,"").name;}
+        catch(IllegalArgumentException ex){info("Check the label",ex.getMessage());return;}
+        JSONArray arr=list("saved"),next=new JSONArray();
+        try{next.put(new JSONObject().put("vpa",vpa).put("name",own).put("label","user"));}
+        catch(JSONException ex){toast("Couldn't save the payee");return;}
+        for(int i=0;i<Math.min(29,arr.length());i++){
+            JSONObject old=arr.optJSONObject(i);if(old!=null&&!vpa.equalsIgnoreCase(old.optString("vpa")))next.put(old);
+        }
+        write("saved",next);toast("Payee saved locally");
     }
     private void showSaved(){
         scaffold("saved");header("Saved payees","Stored only in this app. Always verify the account shown by the bank.");
@@ -393,8 +437,9 @@ public final class MainActivity extends Activity {
         if(entries.length()==0){add(page,label("No saved payees yet.",16,MUTED,false));space(page,14);}
         for(int i=0;i<entries.length();i++){
             JSONObject j=entries.optJSONObject(i);if(j==null)continue;String v=j.optString("vpa"),n=j.optString("name");int index=i;
-            LinearLayout item=card(WHITE,LINE);add(item,label(n.isEmpty()?v:n,18,INK,true));
-            if(!n.isEmpty())add(item,label(v,14,MUTED,false));
+            // The UPI ID leads; labels saved before this change may have come from a QR.
+            LinearLayout item=card(WHITE,LINE);TextView id=label(v,18,INK,true);id.setTextDirection(View.TEXT_DIRECTION_LTR);add(item,id);
+            if(!n.isEmpty())add(item,label(("user".equals(j.optString("label"))?"Your label: ":"Saved label, not verified: ")+n,14,MUTED,false));
             space(item,8);pair(item,"Review",()->receiveManual(v,n,""),"Remove",()->{
                 new AlertDialog.Builder(this).setTitle("Remove saved payee?").setNegativeButton("Cancel",null)
                     .setPositiveButton("Remove",(d,w)->{JSONArray a=list("saved");a.remove(index);write("saved",a);showSaved();}).show();
