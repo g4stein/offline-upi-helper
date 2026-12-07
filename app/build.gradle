@@ -3,12 +3,12 @@ plugins {
 }
 
 android {
-    namespace 'dev.g4stein.shiftpay'
+    namespace 'dev.g4stein.signalpay'
     compileSdk 36
     buildToolsVersion "36.0.0"
 
     defaultConfig {
-        applicationId 'dev.g4stein.shiftpay'
+        applicationId 'dev.g4stein.signalpay'
         minSdk 29
         targetSdk 36
         versionCode 1

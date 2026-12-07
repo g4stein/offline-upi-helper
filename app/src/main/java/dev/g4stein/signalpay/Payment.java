@@ -1,4 +1,4 @@
-package dev.g4stein.shiftpay;
+package dev.g4stein.signalpay;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;

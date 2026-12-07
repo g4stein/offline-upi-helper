@@ -1,4 +1,4 @@
-package dev.g4stein.shiftpay;
+package dev.g4stein.signalpay;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
