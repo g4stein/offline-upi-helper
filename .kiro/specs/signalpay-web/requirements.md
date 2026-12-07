@@ -18,7 +18,14 @@ The website also hosts the **Download Android APK** button, pointing to GitHub R
 
 - Stack: Vite + TypeScript + Preact, plain CSS with design tokens, offline-first.
 - Location: `web/` in this repo. Android and web run the same JSON parser test vectors.
-- Hosting: GitHub Pages under the `/offline-upi-helper/` base path, no custom domain yet.
+- Hosting: GitHub Pages under the `/offline-upi-helper/` base path, no custom domain yet. The
+  base path is a build variable (`VITE_BASE`), `/` by default for local dev and previews.
+- ₹5,000 limit on every route in v1, with a clear notice pointing larger payments to the
+  user's UPI app.
+- English only at launch. Hindi stays in the repo behind a preview flag until a native speaker
+  reviews it.
+- iOS: every app-launch button (PhonePe, Google Pay, Paytm, BHIM) stays hidden until confirmed
+  on a real iPhone. Copy UPI ID is the primary online action there.
 - APK: published on GitHub Releases, labelled **"Test Build (Debug Signed)"** until release
   signing secrets exist, with its SHA-256 shown. `docs/RELEASE.md` gets a signing guide.
 - Online handoff is allowed, with a **Copy UPI ID** fallback always shown next to it, and no
@@ -38,7 +45,7 @@ The website also hosts the **Download Android APK** button, pointing to GitHub R
 | Handoff | Passing details to a UPI app, the phone dialer (`*99#`), or the clipboard. A handoff is not a payment. |
 | Route | One of: **UPI app** (online), **`*99#`** (cellular, no data), **Copy** (manual paste anywhere). |
 | Test Build | A debug-signed APK from CI, labelled "Test Build (Debug Signed)". |
-| Base path | `/offline-upi-helper/`, the GitHub Pages project path. |
+| Base path | URL prefix the app is served from, set by the `VITE_BASE` build variable: `/offline-upi-helper/` on GitHub Pages, `/` for local dev and other preview hosts. |
 
 ## Requirements
 
@@ -50,8 +57,8 @@ without a connection, so I can still prepare a payment.
 1. WHEN the site has been loaded once, THE app SHALL open and run scanning, review, `*99#`
    guidance, Copy, history and saved payees with no network connection.
 2. THE service worker, web manifest `scope`/`start_url`, icons, fonts and all asset URLs SHALL
-   resolve under the base path `/offline-upi-helper/`, and nothing SHALL be requested from the
-   site root `/`.
+   resolve under the configured base path, and nothing SHALL be requested outside it. On GitHub
+   Pages the base path is `/offline-upi-helper/`.
 3. WHEN a new version has been downloaded in the background, THE app SHALL show a small
    "Update ready" banner and SHALL NOT reload by itself while the user is on Review or Handoff.
 4. THE app SHALL offer installation only after the user has completed one review, never on
@@ -123,6 +130,10 @@ people money, without making me read a wall of warnings.
    (same rule as Android `HandoffRecency`).
 8. THE review screen SHALL show at most one warning banner at full size at a time. Further
    warnings SHALL be listed as short lines below it.
+9. IN v1, THE ₹5,000 limit SHALL apply to every route (UPI app, `*99#` and Copy), so the
+   Android and web parsers accept exactly the same QRs. WHEN a QR amount or a typed amount is
+   over ₹5,000, THE app SHALL say: "SignalPay supports payments up to ₹5,000. For larger
+   amounts, open your UPI app directly." A later version may move the limit to the `*99#` route.
 
 ### Requirement 5: Online route, opening the user's UPI app
 
@@ -141,10 +152,10 @@ filled in, and a clear fallback when that doesn't work.
    ID and paste it in your app instead."
 5. WHEN the page is still visible about 1.5 seconds after the tap, THE app SHALL assume no app
    opened and show the Copy and `*99#` options more prominently.
-6. ON iOS, THE app SHALL NOT use a generic `upi://` link. It SHALL show **Copy UPI ID** as the
-   primary action, followed by per-app buttons ("Open PhonePe", "Open Google Pay", "Open
-   Paytm"), using only app schemes confirmed on a real iPhone (see design). Unconfirmed apps
-   SHALL be hidden.
+6. ON iOS, THE app SHALL NOT use a generic `upi://` link. **Copy UPI ID** SHALL be the primary
+   online action. Per-app buttons (PhonePe, Google Pay, Paytm, BHIM) SHALL stay hidden until
+   that app's scheme has been confirmed on a real iPhone and recorded in `docs/FIELD_TEST.md`.
+   The same rule applies to every app, with no exceptions.
 7. WHEN the user returns to SignalPay after a handoff, THE app SHALL ask "What did your UPI app
    show?" with: Paid, Not paid, Not sure. It SHALL record the answer locally as user-reported
    and SHALL NOT call it a payment confirmation.
@@ -242,10 +253,16 @@ not a generic template.
 
 ### Requirement 12: Languages
 
-1. THE app SHALL ship English and Hindi, switchable at any time and remembered locally.
-2. ALL strings SHALL live in `web/src/i18n/{en,hi}.json`. Missing Hindi keys SHALL fail the build.
-3. THE Hindi text SHALL be reviewed by a native speaker before the first public release.
-4. Amounts SHALL use `Intl.NumberFormat('en-IN')` grouping in both languages.
+1. THE app SHALL ship **English only** by default. No language switcher SHALL be visible to
+   users until the Hindi copy has passed native-speaker review.
+2. ALL strings SHALL live in `web/src/i18n/{en,hi}.json`. Missing Hindi keys SHALL fail the build,
+   so the Hindi file stays complete while hidden.
+3. Hindi SHALL be reachable only as a preview: with the `?lang=hi` URL parameter, or in a build
+   made with `VITE_ENABLE_HINDI=true`. Preview mode SHALL show a "Hindi preview, not reviewed"
+   tag and SHALL NOT be remembered across visits.
+4. THE switcher SHALL be enabled for everyone only after a native speaker has reviewed `hi.json`,
+   including every safety warning, and the review is noted in the PR that turns it on.
+5. Amounts SHALL use `Intl.NumberFormat('en-IN')` grouping in all languages.
 
 ### Requirement 13: Privacy and security
 
@@ -272,6 +289,9 @@ not a generic template.
 2. ON push to `main`, a workflow SHALL deploy `web/dist` to GitHub Pages with
    `actions/deploy-pages`. The repo owner enables Pages with source "GitHub Actions" once.
 3. Workflow files SHALL use least-privilege `permissions` and pin third-party actions by commit SHA.
+4. THE Vite `base` SHALL come from the `VITE_BASE` environment variable, defaulting to `/`. The
+   Pages workflow SHALL set `VITE_BASE=/offline-upi-helper/`, so local dev, `vite preview` and
+   other hosts work without path changes.
 
 ### Requirement 16: Optional link from the Android app
 

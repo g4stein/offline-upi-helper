@@ -32,7 +32,7 @@ testdata/
   upi-qr-vectors.json          # shared by Android + web (R3)
 web/
   index.html                   # CSP meta, root element, no inline script
-  vite.config.ts               # base '/offline-upi-helper/', vite-plugin-pwa
+  vite.config.ts               # base from VITE_BASE (default '/'), vite-plugin-pwa
   package.json, tsconfig.json, eslint.config.js
   public/
     fonts/                     # IBM Plex Sans, Plex Sans Devanagari, Plex Mono (woff2 subsets)
@@ -86,15 +86,27 @@ worker precaches the wasm (about 1 MB) so scanning works offline on iOS too.
 
 - **Hash routes** (`#/`, `#/scan`, `#/review`, `#/history`, …). GitHub Pages returns 404 for
   unknown paths, and hash routes avoid that and any navigation-fallback rules.
-- `vite.config.ts`: `base: '/offline-upi-helper/'`. `vite-plugin-pwa` in `generateSW` mode with
-  `registerType: 'prompt'`. The manifest sets `id`, `scope` and `start_url` all to
-  `/offline-upi-helper/`, `display: standalone`, theme `#173F2B`, background `#F3F6F0`.
+- **Configurable base (R15.4).** `vite.config.ts` reads `VITE_BASE`, normalises it to start and
+  end with `/`, and defaults to `/`:
+
+  ```ts
+  const base = normaliseBase(process.env.VITE_BASE ?? '/'); // '/offline-upi-helper/' on Pages
+  export default defineConfig({ base, plugins: [preact(), VitePWA({ /* scope: base, ... */ })] });
+  ```
+
+  `pages.yml` sets `VITE_BASE=/offline-upi-helper/`. Local `npm run dev` and `npm run preview`
+  use `/`. CI also builds once with the Pages value so path bugs show up in PRs.
+- App code never hard-codes the path. It uses relative imports and `import.meta.env.BASE_URL`
+  (for example for the wasm `locateFile` and the manifest icons).
+- `vite-plugin-pwa` in `generateSW` mode with `registerType: 'prompt'`. The manifest sets `id`,
+  `scope` and `start_url` to `base`, `display: standalone`, theme `#173F2B`, background `#F3F6F0`.
 - Precache: all built JS, CSS, HTML, fonts, icons and the wasm. Nothing is cached at runtime,
   because no other origin is ever fetched.
 - Updates (R1.3): `onNeedRefresh` sets a flag. The banner shows on Home, History or Help only,
   and calls `updateSW(true)` when tapped.
-- CI check: after the build, a script fails if any emitted URL in `dist/` starts with `/`
-  without the base path, or if any `http(s)://` URL other than GitHub Releases/repo links appears.
+- CI check: after the Pages-value build, a script fails if any emitted root-relative URL in
+  `dist/` does not start with `$VITE_BASE`, or if any `http(s)://` URL other than GitHub
+  Releases/repo links appears.
 
 ## 4. Core modules
 
@@ -182,7 +194,11 @@ confirmed are shown to users (R5.6).
 | PhonePe | `phonepe://pay?<query>` | Unconfirmed |
 | Paytm | `paytmmp://pay?<query>` | Unconfirmed |
 | Google Pay | `gpay://upi/pay?<query>`, then `tez://upi/pay?<query>` | Unconfirmed |
-| BHIM | needs research | Hidden |
+| BHIM | to be found during the device test | Unconfirmed |
+
+Every row starts hidden. A button is switched on in code only after the device test in task 9.3
+confirms its scheme on a real iPhone and the result is recorded in `docs/FIELD_TEST.md`. Until
+then, iOS users see Copy UPI ID as the primary online action, plus manual steps.
 
 Safari shows an "address is invalid" alert if the app is not installed, and a web page cannot
 check this beforehand. So the buttons read "Open PhonePe (if installed)", and Copy UPI ID stays
@@ -320,7 +336,14 @@ carousels, confetti, "Revolutionise payments" copy, fake numbers or testimonials
   `aria-label="r a m dot k i r a n a at o k a x i s"`.
 - `t(key, vars)` looks up `en.json`/`hi.json`. A build script compares the key sets and fails
   if any are missing.
-- `document.documentElement.lang` switches between `en` and `hi`.
+- **English only at launch (R12.1–R12.4).** The active language is resolved once at startup:
+  1. `?lang=hi` in the URL turns on Hindi preview for this visit only. It isn't saved to `prefs`.
+  2. A build with `VITE_ENABLE_HINDI=true` shows the switcher in Settings.
+  3. Otherwise the language is English and no switcher is rendered.
+
+  Preview mode adds a small "Hindi preview, not reviewed" tag in the top bar. Turning Hindi on
+  for everyone means flipping the build flag in `pages.yml`, in a PR that records the reviewer.
+- `document.documentElement.lang` follows the active language.
 
 ## 10. Security (R13)
 
@@ -367,7 +390,9 @@ check.
    asset, then write `web/src/generated/release.json`
    (`{ tag, date, sizeBytes, sha256, label, assetName }`). If there is no release yet, write
    `null` and the page says "No Android build published yet".
-2. `npm ci && npm run build`, then `actions/upload-pages-artifact` and `actions/deploy-pages`.
+2. `npm ci && VITE_BASE=/offline-upi-helper/ npm run build`, then the asset path check, then
+   `actions/upload-pages-artifact` and `actions/deploy-pages`. `VITE_ENABLE_HINDI` is not set
+   until the Hindi review is done.
 
 One-time owner step: Settings → Pages → Source: GitHub Actions.
 
@@ -386,7 +411,7 @@ One-time owner step: Settings → Pages → Source: GitHub Actions.
 | Situation | Behaviour |
 | --- | --- |
 | Unsupported or invalid QR | One-line reason (translated `UpiError` code), plus "Enter UPI ID instead" |
-| QR amount over ₹5,000 | Rejected, same as Android. See open question 1 |
+| QR or typed amount over ₹5,000 | Rejected on every route, same as Android (R4.9). Message: "SignalPay supports payments up to ₹5,000. For larger amounts, open your UPI app directly." |
 | Camera busy or blocked by OS | "Camera is in use by another app" with Upload/Enter options |
 | Wasm fails to load (corrupt cache) | Scanner disabled with a message. Upload, paste and manual entry still work. "Reload app" in Settings |
 | `clipboard.writeText` rejected | Show the ID in a selected field to copy by hand |
@@ -411,11 +436,13 @@ One-time owner step: Settings → Pages → Source: GitHub Actions.
   account holder.
 - Optional (marked `*` in tasks): Playwright smoke test, Lighthouse CI budget.
 
-## 14. Open questions
+## 14. Decisions (resolved with the user)
 
-1. **₹5,000 cap on the UPI-app route.** `*99#` needs a cap, but a UPI app has its own limits.
-   Keeping ₹5,000 everywhere keeps parser parity with Android but blocks larger online payments.
-   Recommendation: keep it for v1, then revisit by adding a separate "over USSD limit" flag to
-   both parsers.
-2. **Hindi review.** Who will review the Hindi strings (R12.3)?
-3. **BHIM on iOS.** Include it only if its scheme can be confirmed on a device.
+1. **₹5,000 cap:** applies to every route in v1, for full parser parity, with the notice in
+   R4.9. In v1.1 the limit may move to the `*99#` route layer, which needs a matching change in
+   `Payment.java`, the web parser and the shared vectors.
+2. **Hindi:** English only at launch. `hi.json` stays complete in the repo, reachable through
+   `?lang=hi` or `VITE_ENABLE_HINDI=true` until a native speaker reviews it.
+3. **iOS app buttons, BHIM included:** all hidden until confirmed on a real iPhone. Copy UPI ID
+   is the primary online action on iOS.
+4. **Base path:** `VITE_BASE`, `/` by default, `/offline-upi-helper/` in the Pages workflow.

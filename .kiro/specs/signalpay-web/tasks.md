@@ -16,10 +16,11 @@ References such as _R3.2_ point to [requirements.md](requirements.md).
 - [ ] 2. Web project scaffold
   - [ ] 2.1 Create the `web/` Vite + TypeScript + Preact project with strict `tsconfig`, ESLint
     and npm scripts (`dev`, `build`, `typecheck`, `lint`, `test`). _R15.1_
-  - [ ] 2.2 Set `base: '/offline-upi-helper/'`, add hash router and the frame check. _R1.2, R1.5_
+  - [ ] 2.2 Read `base` from `VITE_BASE` (default `/`), use `import.meta.env.BASE_URL` for
+    runtime paths, and add the hash router and the frame check. _R1.2, R1.5, R15.4_
   - [ ] 2.3 Put the CSP meta tag in `index.html` and use no inline scripts or styles. _R13.2_
-  - [ ] 2.4 Add `web.yml`: typecheck, lint, test, build and asset base-path check, with actions
-    pinned by SHA and least-privilege permissions. _R15.1, R15.3_
+  - [ ] 2.4 Add `web.yml`: typecheck, lint, test, a build with `VITE_BASE=/offline-upi-helper/`
+    and the asset base-path check, with actions pinned by SHA and least-privilege permissions. _R15.1, R15.3, R15.4_
 
 - [ ] 3. Core logic
   - [ ] 3.1 `core/upi.ts` and `core/amount.ts`: port `Payment.java`, passing all shared vectors. _R3.1, R3.3_
@@ -40,12 +41,15 @@ References such as _R3.2_ point to [requirements.md](requirements.md).
     tabular numbers. _R10.1, R10.2_
   - [ ] 5.2 Components: Button, Field (amount with en-IN formatting), Card, Banner, Sheet
     (focus trap), Toast (live region), Icon set. _R10.3, R10.4, R11.1–R11.3_
-  - [ ] 5.3 i18n: `en.json`, `hi.json`, `t()`, language switch, and a key-parity build check. _R12.1, R12.2, R12.4_
+  - [ ] 5.3 i18n: `en.json`, `hi.json`, `t()`, and a key-parity build check. English only by
+    default. Hindi only through `?lang=hi` (not saved) or `VITE_ENABLE_HINDI=true`, with a
+    "Hindi preview, not reviewed" tag. _R12.1–R12.3, R12.5_
 
 - [ ] 6. Screens: Home, Manual, Review
   - [ ] 6.1 Home: status line, saved-payee tiles, bottom primary actions, menu. _R2.1, R7.1_
   - [ ] 6.2 Manual entry and Paste QR text (no clipboard reads). _R2.9_
-  - [ ] 6.3 Review: UPI ID card, Spell out, amount, banner priority, checkout confirmation. _R4.1–R4.8, R11.4_
+  - [ ] 6.3 Review: UPI ID card, Spell out, amount, banner priority, checkout confirmation, and
+    the ₹5,000 notice that points larger payments to the user's UPI app. _R4.1–R4.9, R11.4_
 
 - [ ] 7. Handoff and return
   - [ ] 7.1 Handoff sheet with signal-aware ordering and all three routes. _R7.2, R7.3_
@@ -66,7 +70,8 @@ References such as _R3.2_ point to [requirements.md](requirements.md).
   - [ ] 9.1 `vite-plugin-pwa`: manifest under the base path, precache including the wasm,
     prompt-style update banner limited to safe screens. _R1.1–R1.3_
   - [ ] 9.2 Install offer after the first review, and iOS Add to Home Screen steps. _R1.4_
-  - [ ] 9.3 Device test: confirm or reject each iOS app scheme on a real iPhone, check the
+  - [ ] 9.3 Device test: confirm or reject each iOS app scheme (PhonePe, Google Pay, Paytm,
+    BHIM) on a real iPhone, enabling only confirmed buttons, check the
     `upi://` behaviour with a merchant QR and with a personal VPA on Android, and record the
     results in `docs/FIELD_TEST.md`. _R5.4, R5.6_
 
@@ -91,4 +96,6 @@ References such as _R3.2_ point to [requirements.md](requirements.md).
   - [ ] 12.2 Performance check: bundle budget in CI, LCP on a mid-range Android phone. _R14_
   - [ ] 12.3* Playwright smoke test (home → manual → review → handoff) in CI.
   - [ ] 12.4* Lighthouse CI budget.
-  - [ ] 12.5 Native-speaker review of `hi.json` before the first public release. _R12.3_
+  - [ ] 12.5 Native-speaker review of `hi.json`, including every safety warning, then a PR that
+    sets `VITE_ENABLE_HINDI=true` in `pages.yml` and names the reviewer. Blocked until a
+    reviewer is available. _R12.4_
