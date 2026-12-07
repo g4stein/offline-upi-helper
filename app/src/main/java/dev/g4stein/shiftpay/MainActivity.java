@@ -64,7 +64,6 @@ public final class MainActivity extends Activity {
         LINE=0xFFD2DED1, WARN=0xFF69441E, WARN_BG=0xFFFAECD4;
     private static final String DIAL_CODE="*99#", DEMO_VPA="demo@invalid";
     private static final String PENDING="pending", NO_DEBIT="no_debit", SELF_REPORTED="self_reported";
-    private static final long DAY=24L*60*60*1000;
     private LinearLayout page;
     private ScrollView scroll;
     private SharedPreferences store;
@@ -416,10 +415,14 @@ public final class MainActivity extends Activity {
     }
     private String recentHandoff(String v,String a){
         JSONArray history=list("history");
+        long now=System.currentTimeMillis();
         for(int i=0;i<history.length();i++){
             JSONObject j=history.optJSONObject(i);
             if(j!=null&&v.equalsIgnoreCase(j.optString("vpa"))&&a.equals(j.optString("amount"))){
-                long age=System.currentTimeMillis()-j.optLong("when"); if(age<DAY)return j.optString("status",PENDING);
+                if(!HandoffRecency.mayStillBeRecent(j.opt("when"),now))return "";
+                String status=j.optString("status",PENDING);
+                if(SELF_REPORTED.equals(status)||NO_DEBIT.equals(status))return status;
+                return PENDING;
             }
         }
         return "";
@@ -436,7 +439,9 @@ public final class MainActivity extends Activity {
             add(item,eyebrow(state,PENDING.equals(status)?WARN:MOSS));space(item,5);
             add(item,label("₹"+j.optString("amount"),22,INK,true));
             add(item,label(j.optString("vpa"),14,MUTED,false));space(item,3);
-            add(item,label(DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(new Date(j.optLong("when"))),12,MUTED,false));space(item,8);
+            long recorded=HandoffRecency.timestamp(j.opt("when"));
+            String when=recorded==0?"Time not recorded":DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(new Date(recorded));
+            add(item,label(when,12,MUTED,false));space(item,8);
             act(item,"Review status",false,()->statusDialog(id));space(page,9);
         }
         act(page,"Clear local history",false,()->new AlertDialog.Builder(this)
