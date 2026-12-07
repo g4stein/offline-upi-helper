@@ -380,12 +380,29 @@ public final class MainActivity extends Activity {
     }
     private void savePayee(){
         if(review==null||demo())return;
+        final Payment payee=review;
         JSONArray arr=list("saved");
-        for(int i=0;i<arr.length();i++){JSONObject var=arr.optJSONObject(i);if(var!=null&&review.vpa.equalsIgnoreCase(var.optString("vpa"))){toast("Payee already saved");return;}}
-        JSONArray next=new JSONArray();
-        try{next.put(new JSONObject().put("vpa",review.vpa).put("name",review.name));}
-        catch(JSONException e){toast("Couldn't save the payee");return;}
-        for(int i=0;i<Math.min(29,arr.length());i++)next.put(arr.optJSONObject(i));write("saved",next);toast("Payee saved locally");
+        for(int i=0;i<arr.length();i++){JSONObject var=arr.optJSONObject(i);if(var!=null&&payee.vpa.equalsIgnoreCase(var.optString("vpa"))){toast("Payee already saved");return;}}
+        // A QR's pn is chosen by whoever printed the QR. Only a label the user types is saved.
+        final EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(16);e.setHint("e.g. Corner shop");
+        e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(60)});
+        if(reviewRaw==null)e.setText(payee.name);
+        new AlertDialog.Builder(this).setTitle("Save "+payee.vpa).setView(e)
+            .setMessage("Add your own label (optional). The name inside a QR isn't saved because anyone can print it.")
+            .setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->storePayee(payee.vpa,e.getText().toString())).show();
+    }
+    private void storePayee(String vpa,String typed){
+        final String own;
+        try{own=Payment.manual(vpa,typed,"").name;}
+        catch(IllegalArgumentException ex){info("Check the label",ex.getMessage());return;}
+        JSONArray arr=list("saved"),next=new JSONArray();
+        try{next.put(new JSONObject().put("vpa",vpa).put("name",own).put("label","user"));}
+        catch(JSONException ex){toast("Couldn't save the payee");return;}
+        for(int i=0;i<Math.min(29,arr.length());i++){
+            JSONObject old=arr.optJSONObject(i);if(old!=null&&!vpa.equalsIgnoreCase(old.optString("vpa")))next.put(old);
+        }
+        write("saved",next);toast("Payee saved locally");
     }
     private void showSaved(){
         scaffold("saved");header("Saved payees","Stored only in this app. Always verify the account shown by the bank.");
@@ -393,8 +410,9 @@ public final class MainActivity extends Activity {
         if(entries.length()==0){add(page,label("No saved payees yet.",16,MUTED,false));space(page,14);}
         for(int i=0;i<entries.length();i++){
             JSONObject j=entries.optJSONObject(i);if(j==null)continue;String v=j.optString("vpa"),n=j.optString("name");int index=i;
-            LinearLayout item=card(WHITE,LINE);add(item,label(n.isEmpty()?v:n,18,INK,true));
-            if(!n.isEmpty())add(item,label(v,14,MUTED,false));
+            // The UPI ID leads; labels saved before this change may have come from a QR.
+            LinearLayout item=card(WHITE,LINE);TextView id=label(v,18,INK,true);id.setTextDirection(View.TEXT_DIRECTION_LTR);add(item,id);
+            if(!n.isEmpty())add(item,label(("user".equals(j.optString("label"))?"Your label: ":"Saved label, not verified: ")+n,14,MUTED,false));
             space(item,8);pair(item,"Review",()->receiveManual(v,n,""),"Remove",()->{
                 new AlertDialog.Builder(this).setTitle("Remove saved payee?").setNegativeButton("Cancel",null)
                     .setPositiveButton("Remove",(d,w)->{JSONArray a=list("saved");a.remove(index);write("saved",a);showSaved();}).show();
