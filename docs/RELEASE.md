@@ -10,4 +10,38 @@ The debug build is for field testing, not a representation of Play approval, reg
 6. **No paid unlock in this test build.** If adding digital in-app upgrades, check the Play billing policy separately. Never route payment for app unlocks through this USSD helper.
 7. **Go/no-go.** Pause distribution if VPA paste is unreliable without adequate manual guidance, device claims remain unverified, return from dialer is confused with settlement, or any sensitive permission appears unexpectedly.
 
+## Publishing a build
+
+1. Set `versionName` (and raise `versionCode`) in `app/build.gradle`, merge to `main`.
+2. Push a matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`. The tag must equal `v` + `versionName`, or the workflow stops.
+3. `release.yml` runs tests and lint, builds the APK, checks the APK contract, writes `<apk>.sha256`, and creates the GitHub Release. It then calls `pages.yml`, which rebuilds the website with the new version, size and checksum.
+
+Without signing secrets the build is **Test Build (Debug Signed)**: published as `SwadeshPay-test-debug.apk`, marked as a pre-release. Each CI run signs with a new debug key, so testers may need to uninstall the previous test build first.
+
+## Turning on release signing
+
+Do this once, on your own computer, never in this repository.
+
+1. Create the key (pick a strong password and write it down offline):
+
+   ```sh
+   keytool -genkeypair -v -keystore swadeshpay-release.jks -keyalg RSA -keysize 4096 \
+     -validity 10000 -alias swadeshpay
+   ```
+
+2. Make two offline backups of `swadeshpay-release.jks` and its passwords. If the key is lost, installed apps can't be updated; users would have to uninstall and lose their saved payees and history.
+3. In GitHub: **Settings → Secrets and variables → Actions → New repository secret**, add:
+
+   | Secret | Value |
+   | --- | --- |
+   | `SWADESHPAY_KEYSTORE_BASE64` | output of `base64 -w0 swadeshpay-release.jks` (macOS: `base64 -i swadeshpay-release.jks`) |
+   | `SWADESHPAY_KEYSTORE_PASSWORD` | keystore password |
+   | `SWADESHPAY_KEY_ALIAS` | `swadeshpay` |
+   | `SWADESHPAY_KEY_PASSWORD` | key password |
+
+4. The next tag builds `SwadeshPay-vX.Y.Z.apk` signed with this key, labelled **Release**, not marked as a pre-release. The website label changes on its own.
+5. Users must uninstall the test build once before installing the first release-signed build, because the signing key changes.
+
+`app/build.gradle` reads these values from environment variables only when all four are set, so local and CI debug builds are unaffected. The keystore is written to the runner's temporary folder and deleted after the build. For a store release, use that store's app signing and keep this key as the upload key.
+
 References: [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271?hl=en-GB) · [Google Play Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) · [Google Play User Data policy](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en) · [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738?hl=en)

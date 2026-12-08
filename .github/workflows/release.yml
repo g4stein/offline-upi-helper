@@ -1,0 +1,91 @@
+name: Release Android build
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      # True only when all release-signing secrets exist (see docs/RELEASE.md).
+      SIGNED: ${{ secrets.SWADESHPAY_KEYSTORE_BASE64 != '' && secrets.SWADESHPAY_KEYSTORE_PASSWORD != '' && secrets.SWADESHPAY_KEY_ALIAS != '' && secrets.SWADESHPAY_KEY_PASSWORD != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Tag must match versionName
+        run: |
+          version=$(sed -n "s/^ *versionName '\(.*\)'/\1/p" app/build.gradle)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version in app/build.gradle"
+            exit 1
+          fi
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Install Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Test and lint
+        run: ./gradlew --no-daemon testDebugUnitTest lintDebug
+      - name: Build release-signed APK
+        if: env.SIGNED == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SWADESHPAY_KEYSTORE_BASE64 }}
+          SWADESHPAY_KEYSTORE_PASSWORD: ${{ secrets.SWADESHPAY_KEYSTORE_PASSWORD }}
+          SWADESHPAY_KEY_ALIAS: ${{ secrets.SWADESHPAY_KEY_ALIAS }}
+          SWADESHPAY_KEY_PASSWORD: ${{ secrets.SWADESHPAY_KEY_PASSWORD }}
+        run: |
+          export SWADESHPAY_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$SWADESHPAY_KEYSTORE_FILE"
+          ./gradlew --no-daemon assembleRelease
+          rm -f "$SWADESHPAY_KEYSTORE_FILE"
+          cp app/build/outputs/apk/release/app-release.apk "SwadeshPay-$GITHUB_REF_NAME.apk"
+          echo "ASSET=SwadeshPay-$GITHUB_REF_NAME.apk" >> "$GITHUB_ENV"
+          echo "LABEL=Release" >> "$GITHUB_ENV"
+      - name: Build Test Build (Debug Signed) APK
+        if: env.SIGNED != 'true'
+        run: |
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk SwadeshPay-test-debug.apk
+          echo "ASSET=SwadeshPay-test-debug.apk" >> "$GITHUB_ENV"
+          echo "LABEL=Test Build (Debug Signed)" >> "$GITHUB_ENV"
+      - name: Verify APK contract
+        run: python3 tools/check_contract.py --apk "$ASSET" --build-tools "${ANDROID_HOME}/build-tools/36.0.0"
+      - name: Checksum
+        run: sha256sum "$ASSET" | tee "$ASSET.sha256"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "**$LABEL.** Install only from this page, and check the SHA-256 below."
+            echo
+            echo '```'
+            cat "$ASSET.sha256"
+            echo '```'
+            echo
+            if [ "$LABEL" != "Release" ]; then
+              echo "This is a test build signed with a temporary debug key, not a store release."
+              echo "You may need to uninstall the previous test build before installing this one."
+            fi
+          } > notes.md
+          prerelease=$([ "$LABEL" = "Release" ] && echo "" || echo "--prerelease")
+          gh release create "$GITHUB_REF_NAME" "$ASSET" "$ASSET.sha256" \
+            --title "SwadeshPay $GITHUB_REF_NAME ($LABEL)" --notes-file notes.md $prerelease
+
+  website:
+    needs: apk
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

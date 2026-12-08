@@ -14,6 +14,26 @@ android {
         versionCode 1
         versionName '0.1.0'
     }
+    // Release signing is configured only when every value is supplied by the environment
+    // (the release workflow sets them from GitHub secrets). See docs/RELEASE.md.
+    def signingEnv = ['SWADESHPAY_KEYSTORE_FILE', 'SWADESHPAY_KEYSTORE_PASSWORD',
+                      'SWADESHPAY_KEY_ALIAS', 'SWADESHPAY_KEY_PASSWORD'].collectEntries { [it, System.getenv(it)] }
+    def canSignRelease = signingEnv.values().every { it }
+    signingConfigs {
+        if (canSignRelease) {
+            release {
+                storeFile file(signingEnv.SWADESHPAY_KEYSTORE_FILE)
+                storePassword signingEnv.SWADESHPAY_KEYSTORE_PASSWORD
+                keyAlias signingEnv.SWADESHPAY_KEY_ALIAS
+                keyPassword signingEnv.SWADESHPAY_KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (canSignRelease) signingConfig signingConfigs.release
+        }
+    }
     testOptions {
         unitTests.all {
             // Parser cases shared with the web app (web/), see testdata/upi-qr-vectors.json.
