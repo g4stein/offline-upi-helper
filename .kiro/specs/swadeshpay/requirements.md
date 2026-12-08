@@ -9,7 +9,7 @@ reads a UPI QR on the phone, checks it for common mistakes and scams, and hands 
 v2 has two parts:
 
 1. **A landing page** on GitHub Pages that explains the app and offers the Android download.
-   It has no payment features. An iPhone version is shown as "coming later".
+   It has no payment features. Other phones are shown as "coming later", without naming them.
 2. **A redesigned Android app**, rebuilt in Kotlin and Jetpack Compose, designed first for
    people who find phones hard to use: older adults, people with low vision or colour-vision
    deficiency, people new to smartphones, and screen-reader users. If it works for them, it
@@ -100,8 +100,8 @@ tested with real older and low-vision users (R9.4).
    4. Safety: look-alike UPI ID warning, double-payment guard, scam-note warning, nothing leaves
       the phone.
    5. Made for everyone: big text, spoken UPI ID and amount, screen-reader support, dark theme.
-   6. Download: Test Build label, version, date, size, SHA-256 with Copy, install steps, iPhone
-      "coming later".
+   6. Download: Test Build label, version, date, size, SHA-256 with Copy, install steps, and
+      "other phones coming later".
    7. Questions (FAQ) and privacy summary.
    8. Footer: non-affiliation line, privacy link, source code link.
 3. THE site SHALL NOT include made-up user counts, ratings, testimonials, partner logos,
@@ -111,7 +111,8 @@ tested with real older and low-vision users (R9.4).
    4G, with at most 60 KB of gzip JavaScript.
 6. THE Vite `base` SHALL come from `VITE_BASE`, default `/`, set to `/offline-upi-helper/` in the
    Pages workflow.
-7. ON iPhone and desktop, THE Download section SHALL say the file is for Android phones.
+7. THE Download section SHALL say the file is for Android phones and that versions for other
+   phones are planned. Other phone platforms SHALL NOT be named in page text (R1.1).
 
 ### Requirement 4: Android app features
 
