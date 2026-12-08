@@ -1,4 +1,4 @@
-package dev.g4stein.signalpay;
+package dev.g4stein.swadeshpay;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -200,7 +200,7 @@ public final class MainActivity extends Activity {
         center.addView(page,new LinearLayout.LayoutParams(-1,-2));
         scroll.addView(center,new ScrollView.LayoutParams(-1,-2));setContentView(scroll);page.requestFocus();
         LinearLayout top=horizontal();
-        Button mark=action("SignalPay",false,()->{cacheManual();showHome();});top.addView(mark,new LinearLayout.LayoutParams(-2,-2));
+        Button mark=action("SwadeshPay",false,()->{cacheManual();showHome();});top.addView(mark,new LinearLayout.LayoutParams(-2,-2));
         View fill=new View(this);top.addView(fill,new LinearLayout.LayoutParams(0,1,1));
         if ("home".equals(which)) top.addView(action("Guide",false,this::showHelp),new LinearLayout.LayoutParams(-2,-2));
         else top.addView(action("Home",false,()->{cacheManual();showHome();}),new LinearLayout.LayoutParams(-2,-2));
@@ -222,7 +222,7 @@ public final class MainActivity extends Activity {
         add(panel,label("Try a fictional payment without dialing or writing a record.",15,MUTED,false));space(panel,10);
         act(panel,"Preview the demo",false,()->receive(Payment.DEMO_URI));
         space(page,13);
-        add(page,label("No server. No UPI PIN or SMS access. This app does not transfer money or confirm settlement.",13,MUTED,false));
+        add(page,label("Independent app, not affiliated with NPCI, any bank or the Government of India. No server. No UPI PIN or SMS access. This app does not transfer money or confirm settlement.",13,MUTED,false));
     }
     private void requestScan(){
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) startScan();
@@ -346,7 +346,7 @@ public final class MainActivity extends Activity {
         }
         act(page,"Continue to *99# dialer",true,this::confirmDial);
         pair(page,"Copy UPI ID",()->copy(review.vpa),"Save payee",this::savePayee);
-        add(page,label("Choose your bank-linked SIM in the Phone app. Never enter a UPI PIN in SignalPay.",13,MUTED,false));
+        add(page,label("Choose your bank-linked SIM in the Phone app. Never enter a UPI PIN in SwadeshPay.",13,MUTED,false));
     }
     private void confirmDial(){
         if(review==null||demo())return;
@@ -490,7 +490,7 @@ public final class MainActivity extends Activity {
             act(item,"Review status",false,()->statusDialog(id));space(page,9);
         }
         act(page,"Clear local history",false,()->new AlertDialog.Builder(this)
-            .setTitle("Delete all local history?").setMessage("This only erases your records in SignalPay. It does not change any payment.")
+            .setTitle("Delete all local history?").setMessage("This only erases your records in SwadeshPay. It does not change any payment.")
             .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{write("history",new JSONArray());showHistory();}).show());
     }
     private void statusDialog(String id){

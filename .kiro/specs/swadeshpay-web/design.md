@@ -1,4 +1,4 @@
-# Design: SignalPay Web
+# Design: SwadeshPay Web
 
 Requirements: [requirements.md](requirements.md). Requirement numbers are written as R4.5 etc.
 
@@ -238,7 +238,7 @@ so show the fallback panel.
 
 ## 6. Storage (R8)
 
-IndexedDB database `signalpay`, version 1:
+IndexedDB database `swadeshpay`, version 1:
 
 | Store | Key | Value |
 | --- | --- | --- |
@@ -264,7 +264,7 @@ flowchart TD
   ReturnCheck --> History
 ```
 
-**Home.** Top bar: the "SignalPay" wordmark, and a menu holding Language, Theme, History,
+**Home.** Top bar: the "SwadeshPay" wordmark, and a menu holding Language, Theme, History,
 Saved payees, Download Android app, Help and Privacy. Below it is a status line, either
 "No data · *99# still works with signal" or "Online". Up to 4 saved payees appear as large
 tiles with the UPI ID and the user's label, which gives quick repeat payments like Google Pay's
@@ -285,7 +285,7 @@ and **Dial *99#**.
 bank show?" with Paid, Not paid and Not sure. It never says "Payment successful".
 
 **Download.** Shows the "Test Build (Debug Signed)" tag, version, date, size, SHA-256 (with
-Copy), the check command `sha256sum SignalPay-test-debug.apk`, 3 install steps, and a note that
+Copy), the check command `sha256sum SwadeshPay-test-debug.apk`, 3 install steps, and a note that
 this is not a Play Store build and that updates may need an uninstall first. On iOS and desktop,
 the button is replaced by "This file is for Android phones".
 
@@ -375,10 +375,10 @@ check.
 1. Check that the tag matches `versionName` in `app/build.gradle`.
 2. If all four signing secrets exist, run `assembleRelease` with the signing config and use the
    label "Release". Otherwise run `assembleDebug` and use the label "Test Build (Debug Signed)".
-3. Copy the APK to `SignalPay-test-debug.apk` (or `SignalPay-<version>.apk` for Release) and
+3. Copy the APK to `SwadeshPay-test-debug.apk` (or `SwadeshPay-<version>.apk` for Release) and
    write `<file>.sha256` with `sha256sum`.
 4. Run the existing `check_contract.py --apk` on that file.
-5. `gh release create "$TAG" <apk> <sha256> --title "SignalPay $TAG — <label>" --notes-file ...`,
+5. `gh release create "$TAG" <apk> <sha256> --title "SwadeshPay $TAG — <label>" --notes-file ...`,
    marked `--prerelease` while it is a test build.
 6. Call `pages.yml` as a reusable workflow (`uses: ./.github/workflows/pages.yml`). Events
    created with `GITHUB_TOKEN` do not start other workflows, so the deploy must be called
@@ -396,11 +396,13 @@ check.
 
 One-time owner step: Settings → Pages → Source: GitHub Actions.
 
+GitHub Pages is the only production host. Vercel may be pointed at `web/` (build `npm run build`, output `dist`, `VITE_BASE` unset) as a temporary preview to check the frontend; it is not a supported host and nothing in the repo depends on it.
+
 **Signing guide in `docs/RELEASE.md`:**
-- `keytool -genkeypair -v -keystore signalpay-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias signalpay`,
+- `keytool -genkeypair -v -keystore swadeshpay-release.jks -keyalg RSA -keysize 4096 -validity 10000 -alias swadeshpay`,
   run outside the repo.
-- Store the keystore as base64 in `SIGNALPAY_KEYSTORE_BASE64`, plus `SIGNALPAY_KEYSTORE_PASSWORD`,
-  `SIGNALPAY_KEY_ALIAS` and `SIGNALPAY_KEY_PASSWORD`.
+- Store the keystore as base64 in `SWADESHPAY_KEYSTORE_BASE64`, plus `SWADESHPAY_KEYSTORE_PASSWORD`,
+  `SWADESHPAY_KEY_ALIAS` and `SWADESHPAY_KEY_PASSWORD`.
 - Keep two offline backups. Losing the key means users must uninstall to update.
 - Note that a Play release would use Play App Signing.
 - `app/build.gradle` gets a `release` signing config that reads these values from environment
@@ -411,7 +413,7 @@ One-time owner step: Settings → Pages → Source: GitHub Actions.
 | Situation | Behaviour |
 | --- | --- |
 | Unsupported or invalid QR | One-line reason (translated `UpiError` code), plus "Enter UPI ID instead" |
-| QR or typed amount over ₹5,000 | Rejected on every route, same as Android (R4.9). Message: "SignalPay supports payments up to ₹5,000. For larger amounts, open your UPI app directly." |
+| QR or typed amount over ₹5,000 | Rejected on every route, same as Android (R4.9). Message: "SwadeshPay supports payments up to ₹5,000. For larger amounts, open your UPI app directly." |
 | Camera busy or blocked by OS | "Camera is in use by another app" with Upload/Enter options |
 | Wasm fails to load (corrupt cache) | Scanner disabled with a message. Upload, paste and manual entry still work. "Reload app" in Settings |
 | `clipboard.writeText` rejected | Show the ID in a selected field to copy by hand |

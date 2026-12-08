@@ -1,14 +1,14 @@
-# Requirements: SignalPay Web
+# Requirements: SwadeshPay Web
 
 ## Introduction
 
-SignalPay Web is an offline-first, installable web app (PWA) served from GitHub Pages at
+SwadeshPay Web is an offline-first, installable web app (PWA) served from GitHub Pages at
 `https://g4stein.github.io/offline-upi-helper/`. It does the same job as the Android helper:
 read a UPI QR, review the details with safety checks, then hand the payment to something that
 can actually move money. It adds one route the Android app does not have: when the phone is
 online, it can open the user's own UPI app (Google Pay, PhonePe, Paytm, BHIM and others).
 
-SignalPay never moves money. It has no server, account, bank linking, balance check, collect
+SwadeshPay never moves money. It has no server, account, bank linking, balance check, collect
 request, receipt or PIN entry. "Better than Google Pay" means better at the moments Google Pay
 handles badly: no data, weak signal, unclear QRs, scam QRs and double payments after a timeout.
 
@@ -30,14 +30,14 @@ The website also hosts the **Download Android APK** button, pointing to GitHub R
   signing secrets exist, with its SHA-256 shown. `docs/RELEASE.md` gets a signing guide.
 - Online handoff is allowed, with a **Copy UPI ID** fallback always shown next to it, and no
   reliance on generic `upi://` links on iOS.
-- Name: SignalPay everywhere. The Android package becomes `dev.g4stein.signalpay` (separate PR).
+- Name: SwadeshPay everywhere. The Android package becomes `dev.g4stein.swadeshpay` (separate PR).
 - The Android app stays offline. At most it gets a plain text link to the website in Help.
 
 ## Glossary
 
 | Term | Meaning |
 | --- | --- |
-| UPI ID (VPA) | Payee address such as `name@bank`. Never verified by SignalPay. |
+| UPI ID (VPA) | Payee address such as `name@bank`. Never verified by SwadeshPay. |
 | QR label | The `pn` name inside a QR. Chosen by whoever printed the QR, so it is untrusted. |
 | Static QR | A QR without order fields. The payer usually types the amount. |
 | Checkout QR | A QR with `tr`, `tid`, `sign`, `mc`, `mam`, `orgid`, `url` or `invoice`. Same rule as `Payment.java`. |
@@ -51,7 +51,7 @@ The website also hosts the **Download Android APK** button, pointing to GitHub R
 
 ### Requirement 1: Offline-first installable app
 
-**User story:** As someone in a shop with no mobile data, I want SignalPay to open and work
+**User story:** As someone in a shop with no mobile data, I want SwadeshPay to open and work
 without a connection, so I can still prepare a payment.
 
 1. WHEN the site has been loaded once, THE app SHALL open and run scanning, review, `*99#`
@@ -63,7 +63,7 @@ without a connection, so I can still prepare a payment.
    "Update ready" banner and SHALL NOT reload by itself while the user is on Review or Handoff.
 4. THE app SHALL offer installation only after the user has completed one review, never on
    first load. On iOS it SHALL show short "Add to Home Screen" steps instead of a prompt.
-5. IF the page is opened inside a frame, THEN THE app SHALL show only a "Open SignalPay
+5. IF the page is opened inside a frame, THEN THE app SHALL show only a "Open SwadeshPay
    directly" link and no payment controls (GitHub Pages cannot send `frame-ancestors`).
 
 ### Requirement 2: Getting a payee in
@@ -132,7 +132,7 @@ people money, without making me read a wall of warnings.
    warnings SHALL be listed as short lines below it.
 9. IN v1, THE ₹5,000 limit SHALL apply to every route (UPI app, `*99#` and Copy), so the
    Android and web parsers accept exactly the same QRs. WHEN a QR amount or a typed amount is
-   over ₹5,000, THE app SHALL say: "SignalPay supports payments up to ₹5,000. For larger
+   over ₹5,000, THE app SHALL say: "SwadeshPay supports payments up to ₹5,000. For larger
    amounts, open your UPI app directly." A later version may move the limit to the `*99#` route.
 
 ### Requirement 5: Online route, opening the user's UPI app
@@ -156,7 +156,7 @@ filled in, and a clear fallback when that doesn't work.
    online action. Per-app buttons (PhonePe, Google Pay, Paytm, BHIM) SHALL stay hidden until
    that app's scheme has been confirmed on a real iPhone and recorded in `docs/FIELD_TEST.md`.
    The same rule applies to every app, with no exceptions.
-7. WHEN the user returns to SignalPay after a handoff, THE app SHALL ask "What did your UPI app
+7. WHEN the user returns to SwadeshPay after a handoff, THE app SHALL ask "What did your UPI app
    show?" with: Paid, Not paid, Not sure. It SHALL record the answer locally as user-reported
    and SHALL NOT call it a payment confirmation.
 8. WHERE the page is running in a known in-app browser (for example WhatsApp or Instagram), THE
@@ -181,7 +181,7 @@ dial, because I can't switch back easily during the USSD session.
 
 ### Requirement 7: Signal-aware routing
 
-**User story:** As a payer, I want SignalPay to put the route that will most likely work first,
+**User story:** As a payer, I want SwadeshPay to put the route that will most likely work first,
 without hiding the others.
 
 1. THE app SHALL use `navigator.onLine` and `online`/`offline` events only as a hint.
@@ -203,7 +203,7 @@ idea of what I spent, without giving my data to anyone.
    user-reported status, and SHALL let the user change that status.
 5. THE app SHALL show a monthly total and the top payees, counting only records the user marked
    Paid, labelled "Based on what you marked. Not a bank statement."
-6. THE app SHALL offer **Delete all SignalPay data**, which clears IndexedDB, caches it owns and
+6. THE app SHALL offer **Delete all SwadeshPay data**, which clears IndexedDB, caches it owns and
    the service worker registration after confirmation, and SHALL warn that this also removes
    the retry guard.
 
@@ -213,7 +213,7 @@ idea of what I spent, without giving my data to anyone.
 know exactly what I am installing.
 
 1. THE site SHALL show a **Download Android APK** button linking to
-   `https://github.com/g4stein/offline-upi-helper/releases/latest/download/SignalPay-test-debug.apk`.
+   `https://github.com/g4stein/offline-upi-helper/releases/latest/download/SwadeshPay-test-debug.apk`.
 2. WHILE no release signing secrets exist, THE button and release SHALL be labelled
    **"Test Build (Debug Signed)"**, with a note that each test build may need the previous one
    uninstalled first, because CI signs with a different debug key each time.
@@ -222,8 +222,8 @@ know exactly what I am installing.
 4. THE page SHALL give short install steps (allow install from this browser, open the file) and
    state that this is not a Play Store build.
 5. ON iOS and desktop, THE page SHALL say the APK is for Android phones and point to the web app.
-6. THE release workflow SHALL publish `SignalPay-test-debug.apk` and
-   `SignalPay-test-debug.apk.sha256` on every `v*` tag, then rebuild the site.
+6. THE release workflow SHALL publish `SwadeshPay-test-debug.apk` and
+   `SwadeshPay-test-debug.apk.sha256` on every `v*` tag, then rebuild the site.
 7. `docs/RELEASE.md` SHALL include a release-signing guide: creating the key outside the repo,
    the four GitHub Actions secret names, backup, and how the label switches to "Release" once
    those secrets exist.
@@ -274,6 +274,9 @@ not a generic template.
 4. THE site SHALL have a privacy page matching the actual behaviour, in the style of
    `docs/PRIVACY.md`.
 5. THE app SHALL never ask for, accept or display a UPI PIN, OTP or bank login.
+6. THE footer of every page and the Download page SHALL state: "Independent app, not affiliated
+   with NPCI, any bank or the Government of India." The name SwadeshPay SHALL NOT be paired with
+   flags, government emblems or NPCI/BHIM marks.
 
 ### Requirement 14: Performance
 

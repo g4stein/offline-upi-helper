@@ -1,7 +1,7 @@
-# Tasks: SignalPay Web
+# Tasks: SwadeshPay Web
 
 These tasks depend on Android PRs #1–#4 and the package-rename PR being merged first, because the
-shared vectors use the new parser rules and the `dev.g4stein.signalpay` package.
+shared vectors use the new parser rules and the `dev.g4stein.swadeshpay` package.
 
 Each top-level task is one PR, with CI green before review. `*` marks optional tasks.
 References such as _R3.2_ point to [requirements.md](requirements.md).
