@@ -41,8 +41,9 @@ All values below are checked by `tools/build_tokens.py` (R2.3). Measured contras
 | `focus` | `#1F4FA8` | `#9DB8FF` | focus ring, 3 px: 6.8 / 9.6 on paper |
 
 **Type.** IBM Plex Sans for text, IBM Plex Sans Devanagari for the hidden Hindi preview, IBM
-Plex Mono for UPI IDs. All are open-source (SIL OFL) and bundled with the app and site, so no
-font is downloaded at run time.
+Plex Mono for UPI IDs. All are open-source (SIL OFL) and bundled, so no font is downloaded at run time.
+The site currently bundles only the Latin subsets of Plex Sans and Plex Mono; Devanagari is added
+when Hindi ships.
 
 | Role | Size (sp / px) | Weight | Line height |
 | --- | --- | --- | --- |
@@ -62,8 +63,8 @@ Everything is off under system "Remove animations" or `prefers-reduced-motion` (
 
 **Generation.** `tools/build_tokens.py` (standard-library Python) reads `design/tokens.json` and
 writes:
-- `web/src/styles/tokens.css`: CSS variables for light, and dark under
-  `@media (prefers-color-scheme: dark)` and `[data-theme=dark]`.
+- `web/src/styles/tokens.css`: CSS variables for light, and dark under `[data-theme=dark]` only,
+  because the site always opens in light (R2.5).
 - `app/src/main/java/dev/g4stein/swadeshpay/ui/theme/Tokens.kt`: Compose colour and size constants.
 
 CI runs `build_tokens.py --check`, which fails if generated files differ or any contrast pair
@@ -72,9 +73,10 @@ fails.
 ## 3. Landing page (`web/`)
 
 **Stack.** Vite, React 19, TypeScript, Tailwind CSS v4 (theme mapped to the CSS variables
-above) and shadcn/ui components copied into `web/src/components/ui/` (Button, Accordion,
-Badge). Pre-rendered at build time with `react-dom/server` into `dist/index.html`, then
-hydrated, so the page reads fine without JavaScript (R3.1).
+above) and shadcn/ui components copied into `web/src/components/ui/` (Button, and Badge as Stamp); the FAQ
+uses native `<details>`. Pre-rendered at build time with `react-dom/server` into
+`dist/index.html`. React is not shipped to the browser: `src/enhance.ts` adds only the theme
+toggle and copy buttons, so the page reads fine without JavaScript (R3.1).
 
 **Layout** (mobile first, one column below 768 px, two columns for the hero above it):
 
@@ -152,7 +154,9 @@ keep the same storage keys, so updating the app keeps the user's data.
   contract check, `build_tokens.py --check`.
 - `web.yml`: typecheck, lint, build with `VITE_BASE=/offline-upi-helper/`, asset base-path check,
   JS size budget, `build_tokens.py --check`.
-- `release.yml` on `v*` tags: Test Build APK + `.sha256` to GitHub Releases, then calls `pages.yml`.
+- `release.yml` on `v*` tags: checks the tag matches `versionName` and `versionCode` is higher than
+  the previous tag's, then publishes the Test Build APK + `.sha256` to GitHub Releases and starts
+  `pages.yml`.
 - `pages.yml`: writes `release.json`, builds, deploys to GitHub Pages.
 - All third-party actions pinned by commit SHA; least-privilege permissions.
 

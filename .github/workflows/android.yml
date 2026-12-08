@@ -1,6 +1,8 @@
 name: Android verification
 on:
+  # Branches are verified through their pull request; pushes to main verify the merge result.
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -11,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       # Hosted Ubuntu 26.04 images no longer put sdkmanager on PATH.
       - name: Install Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
@@ -34,7 +36,7 @@ jobs:
           python3 tools/check_contract.py
           --apk app/build/outputs/apk/debug/app-debug.apk
           --build-tools "${ANDROID_HOME}/build-tools/36.0.0"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: swadeshpay-helper-test-apk
           path: app/build/outputs/apk/debug/app-debug.apk
