@@ -78,10 +78,16 @@ public final class Payment {
                 || fields.containsKey("sign") || fields.containsKey("mc")
                 || fields.containsKey("mam") || fields.containsKey("orgid")
                 || fields.containsKey("url") || fields.containsKey("invoice");
-        String reference = safeText(fields.get("tr"), 128, "reference");
-        if (reference.isEmpty()) reference = safeText(fields.get("tid"), 128, "reference");
-        return new Payment(validatedVpa(fields.get("pa")), safeText(fields.get("pn"), 96, "name"),
-                safeText(fields.get("tn"), 160, "note"), reference, qrAmount(fields.get("am")), dynamic);
+        String reference = safeText(fields.get("tr"), 128, "checkout reference");
+        if (reference.isEmpty()) reference = safeText(fields.get("tid"), 128, "checkout reference");
+        String vpa;
+        try {
+            vpa = validatedVpa(fields.get("pa"));
+        } catch (IllegalArgumentException e) {
+            throw invalid("This QR doesn't contain a valid UPI ID. Use another QR or enter the payee manually.");
+        }
+        return new Payment(vpa, safeText(fields.get("pn"), 96, "payee name"),
+                safeText(fields.get("tn"), 160, "QR note"), reference, qrAmount(fields.get("am")), dynamic);
     }
 
     /** Static QRs often carry am= or am=0 to mean "payer enters the amount". */
@@ -98,7 +104,7 @@ public final class Payment {
 
     public static Payment manual(String vpa, String name, String amount) {
         if (amount != null) rejectUnsafeCharacters(amount);
-        return new Payment(validatedVpa(vpa), safeText(name, 96, "name"), "", "",
+        return new Payment(validatedVpa(vpa), safeText(name, 96, "label"), "", "",
                 amount == null || amount.trim().isEmpty() ? "" : validatedAmount(amount), false);
     }
 
@@ -129,7 +135,7 @@ public final class Payment {
         rejectUnsafeCharacters(value);
         String trimmed = value.trim();
         if (trimmed.codePointCount(0, trimmed.length()) > max) {
-            throw invalid("The payee " + field + " is too long.");
+            throw invalid("The " + field + " is too long.");
         }
         return trimmed;
     }

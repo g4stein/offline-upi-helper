@@ -7,7 +7,7 @@ from unittest.mock import patch
 import zipfile
 import xml.etree.ElementTree as ET
 
-from check_contract import ANDROID, APP, apk_errors, java_errors, manifest_errors
+from check_contract import ANDROID, APP, apk_errors, app_sources, java_errors, manifest_errors
 
 ROOT = Path(__file__).resolve().parents[1] / APP
 
@@ -53,6 +53,22 @@ class JavaTests(unittest.TestCase):
     def test_local_picker_required(self):
         changed = self.source.replace("Intent.EXTRA_LOCAL_ONLY,true", "Intent.EXTRA_LOCAL_ONLY,false")
         self.assertIn("QR import must ask the Android picker for local images", self.check(changed))
+
+    def test_kotlin_sources_are_checked(self):
+        with tempfile.TemporaryDirectory() as root:
+            kotlin = Path(root) / "kotlin" / "dev" / "Pay.kt"
+            kotlin.parent.mkdir(parents=True)
+            kotlin.write_text('val i = Intent(Intent.ACTION_CALL) // "*99#"\n', encoding="utf-8")
+            (Path(root) / "java").mkdir()
+            (Path(root) / "java" / "MainActivity.java").write_text(self.source, encoding="utf-8")
+            found = app_sources(Path(root))
+            self.assertEqual({"Pay.kt", "MainActivity.java"}, {p.name for p in found})
+            self.assertTrue(any("direct calls" in err for err in java_errors(found)))
+
+    def test_second_dial_site_in_kotlin_is_rejected(self):
+        errors = java_errors({Path("MainActivity.java"): self.source,
+                              Path("Handoff.kt"): "startActivity(Intent(Intent.ACTION_DIAL))"})
+        self.assertIn("expected one Android dialer handoff site", errors)
 
 
 class ApkTests(unittest.TestCase):
