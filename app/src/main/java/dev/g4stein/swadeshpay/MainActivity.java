@@ -63,8 +63,10 @@ import java.util.UUID;
 public final class MainActivity extends Activity {
     private static final int CAMERA_PERMISSION=101, SCAN=102, IMAGE=103;
     private static final int BG=0xFFF3F6F0, INK=0xFF172920, MOSS=0xFF173F2B,
-        BRIGHT=0xFFDAF2A9, WHITE=0xFFFFFFFF, SOFT=0xFFE8EFE1, MUTED=0xFF48594D,
-        LINE=0xFFD2DED1, WARN=0xFF69441E, WARN_BG=0xFFFAECD4;
+        BRIGHT=0xFFDAF2A9, WHITE=0xFFFFFFFF, SOFT=0xFFE8EFE1, MUTED=0xFF415245,
+        LINE=0xFF7A8B7D, WARN=0xFF69441E, WARN_BG=0xFFFAECD4;
+    // Contrast: MUTED text is 7.6:1 on BG and 8.3:1 on WHITE; LINE borders (fields, outline
+    // buttons, cards) are 3.6:1 on WHITE and 3.3:1 on BG, above the 3:1 minimum for UI parts.
     private static final String DIAL_CODE="*99#", DEMO_VPA="demo@invalid";
     private static final String PENDING="pending", NO_DEBIT="no_debit", SELF_REPORTED="self_reported";
     private LinearLayout page;

@@ -73,8 +73,17 @@ def strip_java_comments(text):
     return re.sub(pattern, lambda match: match[1] or " ", text)
 
 
+def app_sources(base):
+    """Java and Kotlin app sources. Kotlin shares Java's comment and string syntax for these checks."""
+    found = {}
+    for root in ("java", "kotlin"):
+        for pattern in ("*.java", "*.kt"):
+            found.update({p: p.read_text(encoding="utf-8") for p in (base / root).rglob(pattern)})
+    return found
+
+
 def java_errors(sources):
-    """Narrow structural tripwires; not whole-program data-flow analysis."""
+    """Narrow structural tripwires on Java and Kotlin sources; not whole-program data-flow analysis."""
     errors = []
     dial_sites = []
     picker_sites = []
@@ -138,8 +147,7 @@ def main():
         base = args.root / APP
         errors = manifest_errors(ET.parse(base / "AndroidManifest.xml").getroot(),
                                  ET.parse(base / "res/xml/data_extraction.xml").getroot())
-        errors.extend(java_errors({p: p.read_text(encoding="utf-8")
-                                   for p in (base / "java").rglob("*.java")}))
+        errors.extend(java_errors(app_sources(base)))
         if args.apk:
             errors.extend(apk_errors(args.apk, str(args.build_tools / "aapt"),
                                      str(args.build_tools / "apksigner")))
