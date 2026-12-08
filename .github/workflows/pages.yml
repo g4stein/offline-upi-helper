@@ -3,9 +3,8 @@ on:
   push:
     branches: [main]
     paths: ['web/**', 'design/**', '.github/workflows/pages.yml']
+  # Also started by release.yml after a new build is published.
   workflow_dispatch:
-  # Called by release.yml: releases made with GITHUB_TOKEN don't trigger other workflows.
-  workflow_call:
 
 permissions:
   contents: read

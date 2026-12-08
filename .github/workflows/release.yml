@@ -84,8 +84,14 @@ jobs:
 
   website:
     needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages.yml
+      actions: write
+    steps:
+      # The github-pages environment only accepts deploys from main, and this run is on a tag.
+      # A workflow_dispatch made with GITHUB_TOKEN is allowed to start another workflow.
+      - name: Rebuild the website from main with the new build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

@@ -14,7 +14,7 @@ The debug build is for field testing, not a representation of Play approval, reg
 
 1. Set `versionName` (and raise `versionCode`) in `app/build.gradle`, merge to `main`.
 2. Push a matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`. The tag must equal `v` + `versionName`, or the workflow stops.
-3. `release.yml` runs tests and lint, builds the APK, checks the APK contract, writes `<apk>.sha256`, and creates the GitHub Release. It then calls `pages.yml`, which rebuilds the website with the new version, size and checksum.
+3. `release.yml` runs tests and lint, builds the APK, checks the APK contract, writes `<apk>.sha256`, and creates the GitHub Release. It then starts `pages.yml` on `main`, which rebuilds the website with the new version, size and checksum.
 
 Without signing secrets the build is **Test Build (Debug Signed)**: published as `SwadeshPay-test-debug.apk`, marked as a pre-release. Each CI run signs with a new debug key, so testers may need to uninstall the previous test build first.
 
