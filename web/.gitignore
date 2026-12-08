@@ -2,3 +2,5 @@ node_modules/
 dist/
 dist-ssr/
 *.tsbuildinfo
+# Copied from GitHub Releases at deploy time
+public/download/

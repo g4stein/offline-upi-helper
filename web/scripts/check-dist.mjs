@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const base = process.env.VITE_BASE ? `/${process.env.VITE_BASE.replace(/^\/+|\/+$/g, '')}/` : '/';
-const allowedLink = /^https:\/\/github\.com\/g4stein\/offline-upi-helper(\/|$)/;
+// Only the source-code link may point elsewhere, and only when VITE_SOURCE_URL is set.
+const allowedLink = /^https:\/\/github\.com\/g4stein\/offline-upi-helper\/?$/;
 // Keep in step with requirement R1: no third-party company, product or app names.
 const brands = /\b(google|gpay|phonepe|paytm|bhim|npci|whatsapp|instagram|chrome|safari|apple|iphone|ios|amazon|cred|mobikwik|airtel|jio|bsnl)\b/i;
 const JS_BUDGET = 60 * 1024;
@@ -25,6 +26,7 @@ const errors = [];
 let jsGzip = 0;
 for (const path of await files(dist)) {
   const name = path.slice(dist.length);
+  if (name.startsWith('download/')) continue; // the APK and its checksum
   if (/\.(js|css|html)$/.test(name)) {
     const raw = await readFile(path, 'utf8');
     // License banners in comments are not requests.

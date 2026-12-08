@@ -86,6 +86,9 @@ tested with real older and low-vision users (R9.4).
    is below 7:1, large text below 4.5:1, or borders and focus rings below 3:1, in both themes.
 4. Light and dark themes SHALL both use off-white and off-black, never pure `#FFFFFF` text on
    `#000000` or the reverse.
+5. THE website SHALL always open in the light theme, whatever the phone's setting. Dark SHALL
+   apply only after the user taps the theme toggle, and that choice SHALL be remembered on the
+   device. (The Android app follows the phone's setting, with an override in Settings.)
 
 ### Requirement 3: Landing page
 

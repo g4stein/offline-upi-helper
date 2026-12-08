@@ -26,7 +26,7 @@ import { Stamp } from '@/components/ui/stamp';
 import { PhoneReview } from '@/components/PhoneReview';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { CopyButton } from '@/components/CopyButton';
-import { downloadUrl, release, releasesPage, sourceCode } from '@/lib/release';
+import { downloadUrl, release, sourceCode } from '@/lib/release';
 import { formatBytes } from '@/lib/utils';
 
 const AFFILIATION = 'Independent app. Not affiliated with any bank, payment network or government body.';
@@ -56,7 +56,8 @@ function Entry({ icon, title, children }: { icon: ReactNode; title: string; chil
 function DownloadButton({ className }: { className?: string }) {
   return (
     <Button asChild className={className}>
-      <a href={downloadUrl} {...(release ? { download: release.assetName } : {})}>
+      {/* Before the first build exists, the hero button jumps to the Download section, which says so. */}
+      <a href={downloadUrl ?? '#download'} {...(release ? { download: release.assetName } : {})}>
         <Download aria-hidden="true" />
         Download for Android
       </a>
@@ -237,8 +238,7 @@ export function App() {
               ) : (
                 <div className="mt-4 rounded-control border-2 border-warn bg-warn-paper p-4 text-warn">
                   <p className="font-semibold">No Android build is published yet.</p>
-                  <p className="mt-1">The first test build will appear here.</p>
-                  <Button asChild variant="outline" size="md" className="mt-3"><a href={releasesPage}>See all builds</a></Button>
+                  <p className="mt-1">The first test build will appear here as soon as it is ready.</p>
                 </div>
               )}
               <p className="mt-6 text-small text-ink-soft">
@@ -289,7 +289,9 @@ export function App() {
             {AFFILIATION}
           </p>
           <p>SwadeshPay never asks for your UPI PIN, OTP or bank password. If anyone does, it is not us.</p>
-          <p><a className="inline-flex min-h-12 items-center font-medium text-ink underline" href={sourceCode}>Source code</a></p>
+          {sourceCode && (
+            <p><a className="inline-flex min-h-12 items-center font-medium text-ink underline" href={sourceCode}>Source code</a></p>
+          )}
         </div>
       </footer>
     </>
