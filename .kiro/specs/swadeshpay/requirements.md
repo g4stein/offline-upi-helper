@@ -116,6 +116,11 @@ tested with real older and low-vision users (R9.4).
    Pages workflow.
 7. THE Download section SHALL say the file is for Android phones and that versions for other
    phones are planned. Other phone platforms SHALL NOT be named in page text (R1.1).
+8. THE site SHALL describe only what the newest published build does. Features from this spec
+   that are not in that build (for example look-alike and scam-note warnings, Read aloud, Easy
+   view, the UPI app route) SHALL appear only in a list marked "Coming next", and SHALL move into
+   the sections of R3.2 in the same PR that ships them. The phone frame SHALL show the published
+   build's screen.
 
 ### Requirement 4: Android app features
 
