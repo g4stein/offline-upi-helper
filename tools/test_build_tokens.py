@@ -55,6 +55,7 @@ class OutputTests(unittest.TestCase):
         text = css(TOKENS)
         self.assertIn("--sp-paper: #F7F1E3;", text)
         self.assertIn(":root[data-theme=\"dark\"]", text)
+        self.assertNotIn("prefers-color-scheme", text)  # light first, dark only on request
         self.assertIn("prefers-reduced-motion", text)
         self.assertIn("--sp-text-body: 1.125rem;", text)
 

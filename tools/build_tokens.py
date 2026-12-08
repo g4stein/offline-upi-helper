@@ -71,7 +71,7 @@ def css(tokens):
         return "\n".join(f"  --sp-{kebab(k)}: {v};" for k, v in colours.items())
 
     families = tokens["type"]["families"]
-    lines = [f"/* {HEADER} */", ":root {", "  color-scheme: light dark;", colour_block(tokens["color"]["light"])]
+    lines = [f"/* {HEADER} */", ":root {", "  color-scheme: light;", colour_block(tokens["color"]["light"])]
     lines.append(f"  --sp-font-sans: \"{families['sans']}\", \"{families['devanagari']}\", system-ui, sans-serif;")
     lines.append(f"  --sp-font-mono: \"{families['mono']}\", ui-monospace, monospace;")
     for role, spec in tokens["type"]["scale"].items():
@@ -90,8 +90,8 @@ def css(tokens):
     lines.append("  --sp-motion-easing: cubic-bezier({});".format(", ".join(f"{x:g}" for x in motion["easing"])))
     lines.append("}")
     dark = colour_block(tokens["color"]["dark"])
-    lines += ["@media (prefers-color-scheme: dark) {", "  :root:not([data-theme=\"light\"]) {",
-              dark.replace("  --", "    --"), "  }", "}", ":root[data-theme=\"dark\"] {", dark, "}"]
+    # The site always opens in light; dark applies only after the user chooses it.
+    lines += [":root[data-theme=\"dark\"] {", "  color-scheme: dark;", dark, "}"]
     lines += ["@media (prefers-reduced-motion: reduce) {", "  :root {",
               "    --sp-motion-fast: 0ms;", "    --sp-motion-base: 0ms;", "    --sp-motion-slow: 0ms;", "  }", "}", ""]
     return "\n".join(lines)

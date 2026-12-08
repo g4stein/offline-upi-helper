@@ -1,11 +1,11 @@
 // The page is static HTML rendered at build time. This is the only script it runs:
 // a theme toggle and copy buttons. Everything else works with JavaScript off.
+// The page always opens in light; dark is used only after the user picks it.
 import '@/styles/index.css';
 
 type Theme = 'light' | 'dark';
 const KEY = 'swadeshpay-theme';
 const root = document.documentElement;
-const media = window.matchMedia('(prefers-color-scheme: dark)');
 
 function saved(): Theme | null {
   try {
@@ -17,7 +17,7 @@ function saved(): Theme | null {
 }
 
 function current(): Theme {
-  return saved() ?? (media.matches ? 'dark' : 'light');
+  return saved() ?? 'light';
 }
 
 function paintToggle(button: HTMLButtonElement) {
@@ -30,14 +30,15 @@ function paintToggle(button: HTMLButtonElement) {
 
 const initial = saved();
 if (initial) root.dataset.theme = initial;
+if (initial === 'dark') document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#15110D');
 
 document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
   button.hidden = false;
   paintToggle(button);
-  media.addEventListener('change', () => paintToggle(button));
   button.addEventListener('click', () => {
     const next: Theme = current() === 'dark' ? 'light' : 'dark';
     root.dataset.theme = next;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'dark' ? '#15110D' : '#F7F1E3');
     try {
       localStorage.setItem(KEY, next);
     } catch {

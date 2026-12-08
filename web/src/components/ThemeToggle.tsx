@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 
 /**
  * Rendered at build time and hidden; src/enhance.ts shows it and wires it up.
- * With JavaScript off the page simply follows the phone's light/dark setting.
+ * With JavaScript off the page stays in light mode.
  */
 export function ThemeToggle() {
   return (
