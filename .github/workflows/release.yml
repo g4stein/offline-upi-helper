@@ -17,12 +17,31 @@ jobs:
       SIGNED: ${{ secrets.SWADESHPAY_KEYSTORE_BASE64 != '' && secrets.SWADESHPAY_KEYSTORE_PASSWORD != '' && secrets.SWADESHPAY_KEY_ALIAS != '' && secrets.SWADESHPAY_KEY_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history and tags, so the previous release's versionCode can be read.
+          fetch-depth: 0
       - name: Tag must match versionName
         run: |
           version=$(sed -n "s/^ *versionName '\(.*\)'/\1/p" app/build.gradle)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version in app/build.gradle"
             exit 1
+          fi
+      - name: versionCode must be higher than the previous release
+        run: |
+          code_of() { sed -n "s/^ *versionCode \([0-9][0-9]*\) *$/\1/p"; }
+          code=$(code_of < app/build.gradle)
+          previous=$(git tag --merged HEAD --sort=-v:refname --list 'v*' | grep -vxF "$GITHUB_REF_NAME" | head -n 1 || true)
+          if [ -z "$code" ]; then
+            echo "::error::Could not read versionCode from app/build.gradle"
+            exit 1
+          fi
+          if [ -n "$previous" ]; then
+            before=$(git show "$previous:app/build.gradle" | code_of)
+            if [ -n "$before" ] && [ "$code" -le "$before" ]; then
+              echo "::error::versionCode $code must be higher than $before in $previous"
+              exit 1
+            fi
           fi
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -45,9 +64,10 @@ jobs:
           SWADESHPAY_KEY_PASSWORD: ${{ secrets.SWADESHPAY_KEY_PASSWORD }}
         run: |
           export SWADESHPAY_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          # Delete the keystore even if the build fails.
+          trap 'rm -f "$SWADESHPAY_KEYSTORE_FILE"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$SWADESHPAY_KEYSTORE_FILE"
           ./gradlew --no-daemon assembleRelease
-          rm -f "$SWADESHPAY_KEYSTORE_FILE"
           cp app/build/outputs/apk/release/app-release.apk "SwadeshPay-$GITHUB_REF_NAME.apk"
           echo "ASSET=SwadeshPay-$GITHUB_REF_NAME.apk" >> "$GITHUB_ENV"
           echo "LABEL=Release" >> "$GITHUB_ENV"

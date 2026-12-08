@@ -1,6 +1,8 @@
 name: Web verification
 on:
+  # Branches are verified through their pull request; pushes to main verify the merge result.
   push:
+    branches: [main]
     paths: ['web/**', 'design/**', 'tools/build_tokens.py', '.github/workflows/web.yml']
   pull_request:
     paths: ['web/**', 'design/**', 'tools/build_tokens.py', '.github/workflows/web.yml']

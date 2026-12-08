@@ -12,11 +12,11 @@ The debug build is for field testing, not a representation of Play approval, reg
 
 ## Publishing a build
 
-1. Set `versionName` (and raise `versionCode`) in `app/build.gradle`, merge to `main`.
+1. Set `versionName` and raise `versionCode` in `app/build.gradle`, merge to `main`. The release workflow stops if `versionCode` is not higher than in the previous tag.
 2. Push a matching tag, for example `git tag v0.1.0 && git push origin v0.1.0`. The tag must equal `v` + `versionName`, or the workflow stops.
 3. `release.yml` runs tests and lint, builds the APK, checks the APK contract, writes `<apk>.sha256`, and creates the GitHub Release. It then starts `pages.yml` on `main`, which rebuilds the website with the new version, size and checksum.
 
-Without signing secrets the build is **Test Build (Debug Signed)**: published as `SwadeshPay-test-debug.apk`, marked as a pre-release. Each CI run signs with a new debug key, so testers may need to uninstall the previous test build first.
+Without signing secrets the build is **Test Build (Debug Signed)**: published as `SwadeshPay-test-debug.apk`, marked as a pre-release. Each CI run signs with a new debug key, so testers may need to uninstall the previous test build first. Debug builds are also debuggable: anyone with USB debugging access to the phone can read the app's saved payees and history. Turn on release signing (below) before sharing the download widely.
 
 ## Turning on release signing
 
