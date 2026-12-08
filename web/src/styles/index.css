@@ -1,0 +1,82 @@
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Tailwind theme points at the generated tokens, so app and site share one source. */
+@theme inline {
+  --color-paper: var(--sp-paper);
+  --color-card: var(--sp-card);
+  --color-ink: var(--sp-ink);
+  --color-ink-soft: var(--sp-ink-soft);
+  --color-rule: var(--sp-rule);
+  --color-ledger: var(--sp-ledger);
+  --color-on-ledger: var(--sp-on-ledger);
+  --color-ok: var(--sp-ok);
+  --color-warn: var(--sp-warn);
+  --color-warn-paper: var(--sp-warn-paper);
+  --color-focus: var(--sp-focus);
+  --font-sans: var(--sp-font-sans);
+  --font-mono: var(--sp-font-mono);
+  --text-amount: var(--sp-text-amount);
+  --text-title: var(--sp-text-title);
+  --text-upi: var(--sp-text-upi-id);
+  --text-body: var(--sp-text-body);
+  --text-small: var(--sp-text-small);
+  --radius-control: var(--sp-radius-control);
+  --radius-card: var(--sp-radius-card);
+  --ease-ledger: var(--sp-motion-easing);
+}
+
+@layer base {
+  html {
+    background: var(--sp-paper);
+    color: var(--sp-ink);
+    font-family: var(--sp-font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    overflow-wrap: break-word;
+    font-size: var(--sp-text-body);
+    line-height: var(--sp-text-body-leading);
+    min-height: 100dvh;
+  }
+  /* Reflow at 200% text: grid and flex children may shrink instead of pushing the page wider. */
+  :where(.grid, .flex, .inline-flex) > * { min-width: 0; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; max-width: 62ch; }
+  :focus-visible {
+    outline: var(--sp-size-focus-ring) solid var(--sp-focus);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection { background: var(--sp-ledger); color: var(--sp-on-ledger); }
+  a { text-underline-offset: 0.2em; text-decoration-thickness: 0.08em; }
+}
+
+/* Ruled ledger lines: decoration only, never behind text (R5.6). */
+.ledger-rule {
+  height: 0.75rem;
+  background-image: repeating-linear-gradient(to bottom, var(--sp-rule) 0 1px, transparent 1px 6px);
+  opacity: 0.55;
+}
+
+.tabular { font-variant-numeric: tabular-nums lining-nums; }
+
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details[open] .faq-chevron { transform: rotate(180deg); }
+.faq-chevron { transition: transform var(--sp-motion-base) var(--sp-motion-easing); }
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  transition: top var(--sp-motion-fast) var(--sp-motion-easing);
+}
+.skip-link:focus { top: 1rem; }

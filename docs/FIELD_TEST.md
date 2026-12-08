@@ -28,6 +28,6 @@ Add `&tr=DEMOORDER123` to test the checkout warning. Keep report screenshots fre
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Not run | — | — | — | — | — | — | — | Start with your own phone. |
 
-Try Airtel, Vi, BSNL, and Jio where the device owner already has the relevant service. The number must be registered with the issuing bank. Do not assume an unsupported result proves a national carrier restriction; variants include location, SIM provisioning, calling mode, bank linking, device firmware and dialer. Emulators do not establish live carrier compatibility.
+Try each mobile network the device owner already uses. The number must be registered with the issuing bank. Do not assume an unsupported result proves a national carrier restriction; variants include location, SIM provisioning, calling mode, bank linking, device firmware and dialer. Emulators do not establish live carrier compatibility.
 
 **Optional settlement pilot, separate from software testing:** Only the account holder should choose to make a transfer. If they do, use a trusted recipient, a small amount, informed agreement, and their existing official bank confirmation method. A pending or ambiguous result means check independently before considering another attempt. Do not capture or transmit any PIN or credential. Do not report the app's manually marked status as settlement proof.

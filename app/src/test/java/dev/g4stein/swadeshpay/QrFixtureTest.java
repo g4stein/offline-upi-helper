@@ -1,4 +1,4 @@
-package dev.g4stein.signalpay;
+package dev.g4stein.swadeshpay;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.BinaryBitmap;

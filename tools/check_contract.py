@@ -12,7 +12,7 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 CAMERA = "android.permission.CAMERA"
 MAIN = "android.intent.action.MAIN"
 LAUNCHER = "android.intent.category.LAUNCHER"
-PACKAGE = "dev.g4stein.signalpay"
+PACKAGE = "dev.g4stein.swadeshpay"
 APP = Path("app/src/main")
 SURFACES = {"activity", "activity-alias", "service", "receiver", "provider"}
 

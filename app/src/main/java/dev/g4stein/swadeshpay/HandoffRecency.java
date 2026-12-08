@@ -1,4 +1,4 @@
-package dev.g4stein.signalpay;
+package dev.g4stein.swadeshpay;
 
 /** Reads only integral times emitted by this ledger. Unknown time cannot establish expiry. */
 final class HandoffRecency {

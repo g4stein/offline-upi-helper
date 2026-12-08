@@ -1,4 +1,4 @@
-package dev.g4stein.signalpay;
+package dev.g4stein.swadeshpay;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
@@ -200,7 +200,7 @@ public final class MainActivity extends Activity {
         center.addView(page,new LinearLayout.LayoutParams(-1,-2));
         scroll.addView(center,new ScrollView.LayoutParams(-1,-2));setContentView(scroll);page.requestFocus();
         LinearLayout top=horizontal();
-        Button mark=action("SignalPay",false,()->{cacheManual();showHome();});top.addView(mark,new LinearLayout.LayoutParams(-2,-2));
+        Button mark=action("SwadeshPay",false,()->{cacheManual();showHome();});top.addView(mark,new LinearLayout.LayoutParams(-2,-2));
         View fill=new View(this);top.addView(fill,new LinearLayout.LayoutParams(0,1,1));
         if ("home".equals(which)) top.addView(action("Guide",false,this::showHelp),new LinearLayout.LayoutParams(-2,-2));
         else top.addView(action("Home",false,()->{cacheManual();showHome();}),new LinearLayout.LayoutParams(-2,-2));
@@ -222,7 +222,7 @@ public final class MainActivity extends Activity {
         add(panel,label("Try a fictional payment without dialing or writing a record.",15,MUTED,false));space(panel,10);
         act(panel,"Preview the demo",false,()->receive(Payment.DEMO_URI));
         space(page,13);
-        add(page,label("No server. No UPI PIN or SMS access. This app does not transfer money or confirm settlement.",13,MUTED,false));
+        add(page,label("Independent app. Not affiliated with any bank, payment network or government body. No server. No UPI PIN or SMS access. This app does not transfer money or confirm settlement.",13,MUTED,false));
     }
     private void requestScan(){
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) startScan();
@@ -346,7 +346,7 @@ public final class MainActivity extends Activity {
         }
         act(page,"Continue to *99# dialer",true,this::confirmDial);
         pair(page,"Copy UPI ID",()->copy(review.vpa),"Save payee",this::savePayee);
-        add(page,label("Choose your bank-linked SIM in the Phone app. Never enter a UPI PIN in SignalPay.",13,MUTED,false));
+        add(page,label("Choose your bank-linked SIM in the Phone app. Never enter a UPI PIN in SwadeshPay.",13,MUTED,false));
     }
     private void confirmDial(){
         if(review==null||demo())return;
@@ -490,7 +490,7 @@ public final class MainActivity extends Activity {
             act(item,"Review status",false,()->statusDialog(id));space(page,9);
         }
         act(page,"Clear local history",false,()->new AlertDialog.Builder(this)
-            .setTitle("Delete all local history?").setMessage("This only erases your records in SignalPay. It does not change any payment.")
+            .setTitle("Delete all local history?").setMessage("This only erases your records in SwadeshPay. It does not change any payment.")
             .setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{write("history",new JSONArray());showHistory();}).show());
     }
     private void statusDialog(String id){
@@ -515,7 +515,7 @@ public final class MainActivity extends Activity {
         guide("01  Set up before you need it","Use the SIM tied to your bank account. Try *99# in your Phone app and follow the service's setup prompts. For PIN setup or reset, follow only your bank's official instructions.");
         guide("02  Mobile data off, signal on","Switch off Wi-Fi and mobile data, but keep your SIM enabled and airplane mode off for this step. Not every carrier, phone, or plan supports this USSD session.");
         guide("03  Follow the prompts","Choose Send Money, then the option for a UPI ID. Some menus don't support paste. Type the ID if needed, verify the bank-returned name and amount, and enter your PIN only in the official prompt.");
-        guide("04  Check before retrying","After a timeout, unclear response or lost signal, stop and check your bank's transaction history or official messages. Don't assume the transfer failed. If your carrier doesn't support *99#, ask your bank about official UPI 123PAY options.");
+        guide("04  Check before retrying","After a timeout, unclear response or lost signal, stop and check your bank's transaction history or official messages. Don't assume the transfer failed. If your carrier doesn't support *99#, ask your bank about other official ways to pay by phone.");
         guide("05  Limits and privacy","This helper accepts up to ₹5,000 per entry; your bank/service may apply lower limits. The app does not read PINs, SMS, bank logins or account balances. A bank-linked SIM and network service are still needed.");
     }
     private void guide(String title,String copy){
