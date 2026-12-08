@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import {
   Accessibility,
   ChevronDown,
-  Contrast,
+  Clock,
   Download,
-  Eye,
   Fingerprint,
   HandCoins,
   Hand,
+  Hourglass,
   Lock,
   PhoneCall,
   RefreshCcwDot,
@@ -16,9 +16,9 @@ import {
   Signal,
   SignalZero,
   Smartphone,
+  Tag,
   Type,
   UserRoundSearch,
-  Volume2,
   WifiOff,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -65,16 +65,30 @@ function DownloadButton({ className }: { className?: string }) {
   );
 }
 
+// Copy on this page describes only what the published test build does. Features from the v2
+// spec that are not in the build yet are listed under "Coming next", never as current.
 const STEPS = [
   { n: '1', icon: <ScanLine />, title: 'Scan', text: 'Point the camera at the shop’s UPI QR. It is read on your phone. Nothing is uploaded.' },
-  { n: '2', icon: <UserRoundSearch />, title: 'Check', text: 'See the UPI ID in large letters, hear it read aloud, and get a warning if something looks wrong.' },
-  { n: '3', icon: <PhoneCall />, title: 'Pay', text: 'With no data, dial *99# with the details on screen. With data, open your own UPI app.' },
+  { n: '2', icon: <UserRoundSearch />, title: 'Check', text: 'See the UPI ID and amount before you go on. The name in a QR is shown only as a label, because anyone can print it.' },
+  { n: '3', icon: <PhoneCall />, title: 'Pay', text: 'Open your phone app with *99# and follow your bank’s menu. Copy the UPI ID to paste or type it there.' },
+];
+
+const COMING = [
+  'A warning when a UPI ID is one letter off from a payee you saved',
+  'A warning for QR notes about refunds, prizes or KYC',
+  'Read aloud for the UPI ID and amount, using your phone’s own voice',
+  'Larger text by default, and an Easy view with fewer choices per screen',
+  'Opening your own UPI app when you have mobile data',
 ];
 
 const FAQ = [
   {
     q: 'Does SwadeshPay send money?',
-    a: 'No. It prepares the details and hands them to the *99# phone menu or to your own UPI app. Your bank moves the money, and you enter your UPI PIN only in your bank’s own screen.',
+    a: 'No. It prepares the details and opens your phone app with *99#. Your bank moves the money, and you enter your UPI PIN only in your bank’s own menu.',
+  },
+  {
+    q: 'Has *99# been tested with my bank and network?',
+    a: 'Not widely yet. Support differs by bank, mobile network and phone. Scanning and checking work on any supported phone, but try the *99# step yourself before you rely on it.',
   },
   {
     q: 'What does *99# need?',
@@ -89,6 +103,10 @@ const FAQ = [
     a: 'Saved payees and history stay on your phone. There is no account, server, advertising or tracking. Uninstalling the app removes everything.',
   },
   {
+    q: 'Is the test build safe to install?',
+    a: 'It is signed with a temporary test key, not a release key. Test builds also let someone with a computer and USB debugging turned on read the app’s saved payees and history. Keep USB debugging off, and uninstall the test build when a release build is available.',
+  },
+  {
     q: 'I opened the dialer but I am not sure it worked. What now?',
     a: 'Do not try again straight away. Check your bank’s transaction history or official messages first. SwadeshPay will remind you if you try to pay the same UPI ID the same amount within a day.',
   },
@@ -96,6 +114,16 @@ const FAQ = [
     q: 'Will it work on other phones?',
     a: 'Not yet. The first version is for Android phones, because they let an app open *99# for you. Versions for other phones are planned.',
   },
+];
+
+// Summary of docs/PRIVACY.md. Keep the two in step.
+const PRIVACY = [
+  'Camera: used only while you scan. Frames are read on the phone to find a QR. No photos are kept or uploaded.',
+  'Payment details: the UPI ID, name, amount, note or reference in a QR are read on the phone. Saved payees and history stay on the phone and are left out of backups.',
+  'Clipboard: the app copies the UPI ID only when you tap a copy button, and never reads the clipboard. Other apps and your keyboard may be able to see what is copied.',
+  'Phone app: SwadeshPay passes only the *99# code to your phone app. Anything you enter in the *99# menu is handled by your mobile network and bank, and the app cannot see it.',
+  'Not collected: SMS, notifications, contacts, balances, SIM details, bank logins or your UPI PIN. There is no account, server, analytics or advertising.',
+  'Deleting: clear the app’s storage in your phone’s settings, or uninstall it. This does not clear the clipboard or your bank’s records.',
 ];
 
 export function App() {
@@ -129,8 +157,8 @@ export function App() {
               Pay with a QR, even when your data is off.
             </h1>
             <p className="mt-5 text-[1.25rem] leading-relaxed text-ink-soft">
-              SwadeshPay reads a UPI QR on your phone, checks it for mistakes and scams, then helps you pay
-              through *99# or your own UPI app.
+              SwadeshPay reads a UPI QR on your phone and shows the UPI ID and amount for you to check. Then it
+              opens your phone app with *99#, so you can pay through your bank’s phone menu.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <DownloadButton className="w-full sm:w-auto" />
@@ -140,6 +168,9 @@ export function App() {
             </div>
             <p className="mt-4 text-small text-ink-soft">
               Free · Test build for Android 10 and newer · Other phones coming later
+            </p>
+            <p className="mt-2 text-small text-ink-soft">
+              *99# needs mobile signal and depends on your bank and network. It has not been tested on many phones yet.
             </p>
           </div>
           <PhoneReview />
@@ -162,7 +193,7 @@ export function App() {
               <ul className="mt-4 grid gap-2">
                 <li>Paying through the *99# phone menu</li>
                 <li>A SIM linked to your bank account</li>
-                <li>Opening your UPI app also needs data</li>
+                <li>A bank and mobile network that offer *99#</li>
               </ul>
             </div>
           </div>
@@ -185,29 +216,35 @@ export function App() {
 
         <Section id="safety" title="Stops the mistakes that cost money" intro="Checks run on your phone before anything is handed to your bank.">
           <ul className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0">
-            <Entry icon={<UserRoundSearch />} title="Look-alike UPI IDs">
-              If a UPI ID is one letter off from someone you’ve saved, you see both side by side before you go on.
-            </Entry>
             <Entry icon={<RefreshCcwDot />} title="No accidental double payment">
-              Tried to pay the same UPI ID the same amount today? You’re asked to check your bank first.
+              Tried to pay the same UPI ID the same amount within a day? You’re asked to check your bank first.
             </Entry>
-            <Entry icon={<ShieldAlert />} title="Scam notes flagged">
-              QR notes about refunds, prizes or KYC trigger a reminder: you never pay or enter a PIN to receive money.
+            <Entry icon={<ShieldAlert />} title="Checkout QR warning">
+              If a QR carries an order reference, you’re told that a separate *99# transfer may not close the
+              shop’s order, and asked to confirm the shop accepts it.
+            </Entry>
+            <Entry icon={<Tag />} title="QR names are only labels">
+              A QR can say any name, so it is never saved. Saved payees keep only the label you type yourself.
             </Entry>
             <Entry icon={<Lock />} title="Nothing leaves your phone">
               No account and no server. The app asks for the camera and nothing else, and never sees your PIN.
             </Entry>
           </ul>
+          <div className="mt-6 rounded-card border-2 border-rule bg-card p-6">
+            <Stamp icon={<Hourglass />}>Coming next</Stamp>
+            <p className="mt-3 text-ink-soft">Planned for a later version. These are not in the current test build.</p>
+            <ul className="mt-3 grid list-disc gap-2 pl-6">
+              {COMING.map((c) => <li key={c}>{c}</li>)}
+            </ul>
+          </div>
         </Section>
 
-        <Section id="everyone" title="Made for every eye and every hand" intro="Designed first for people who find phones hard to use. That makes it easier for everyone.">
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
-            <Entry icon={<Type />} title="Big, clear text">Large type by default, and it grows with your phone’s text size up to double without cutting anything off.</Entry>
-            <Entry icon={<Contrast />} title="Strong contrast">Text is at least seven times darker than its background, in light and dark themes.</Entry>
-            <Entry icon={<Eye />} title="Never colour alone">Every status has an icon and a word, so it reads the same with colour-blindness.</Entry>
-            <Entry icon={<Volume2 />} title="Hear the details">Read aloud speaks the UPI ID and amount using your phone’s own voice, without data.</Entry>
-            <Entry icon={<Hand />} title="Big buttons, no gestures">Large buttons, nothing needs a swipe, and nothing times out.</Entry>
-            <Entry icon={<Accessibility />} title="Screen readers welcome">Every button is labelled for screen readers, and the app works with any accessibility setting turned on.</Entry>
+        <Section id="everyone" title="Made for every eye and every hand" intro="The next version is being redesigned for people who find phones hard to use. This is what the test build already does.">
+          <ul className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+            <Entry icon={<Type />} title="Follows your text size">Text grows with your phone’s text size setting.</Entry>
+            <Entry icon={<Hand />} title="Buttons, not gestures">Every action is a labelled button. Nothing needs a swipe.</Entry>
+            <Entry icon={<Clock />} title="No time limits">Nothing on screen times out while you read or type.</Entry>
+            <Entry icon={<Accessibility />} title="Never blocks accessibility apps">The app does not check for, block or warn about screen readers, magnifiers or other accessibility apps.</Entry>
           </ul>
         </Section>
 
@@ -245,6 +282,7 @@ export function App() {
                 This is a test build for checking the app, not a store release. Each test build may need the
                 previous one uninstalled first.
               </p>
+              <p className="mt-3 text-small font-medium text-ink">{AFFILIATION}</p>
             </div>
             <div>
               <h3 className="text-body font-semibold">How to install</h3>
@@ -280,6 +318,12 @@ export function App() {
             ))}
           </div>
         </Section>
+
+        <Section id="privacy" title="Privacy" intro="This covers the Android test build. Your bank, mobile network and phone maker have their own policies.">
+          <ul className="grid list-disc gap-3 pl-6">
+            {PRIVACY.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        </Section>
       </main>
 
       <footer className="border-t-2 border-rule">
@@ -289,9 +333,12 @@ export function App() {
             {AFFILIATION}
           </p>
           <p>SwadeshPay never asks for your UPI PIN, OTP or bank password. If anyone does, it is not us.</p>
-          {sourceCode && (
-            <p><a className="inline-flex min-h-12 items-center font-medium text-ink underline" href={sourceCode}>Source code</a></p>
-          )}
+          <p className="flex flex-wrap gap-x-6">
+            <a className="inline-flex min-h-12 items-center font-medium text-ink underline" href="#privacy">Privacy</a>
+            {sourceCode && (
+              <a className="inline-flex min-h-12 items-center font-medium text-ink underline" href={sourceCode}>Source code</a>
+            )}
+          </p>
         </div>
       </footer>
     </>
