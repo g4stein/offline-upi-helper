@@ -2,7 +2,7 @@
 
 **Scan a UPI QR without mobile data. Open your phone’s dialer for `*99#` when cellular service is available.**
 
-SwadeshPay Helper is an independent Android tool, not a bank, payment processor, UPI app, or official NPCI product, and is not affiliated with or endorsed by NPCI, any bank, or the Government of India. It prepares the details for a manual transfer. It does not move money, enroll a bank account, verify a UPI ID, check a balance, or issue a payment receipt.
+SwadeshPay Helper is an independent Android tool, not a bank, payment processor or UPI app, and is not affiliated with or endorsed by any bank, payment network or government body. It prepares the details for a manual transfer. It does not move money, enroll a bank account, verify a UPI ID, check a balance, or issue a payment receipt.
 
 ## What works
 
@@ -43,7 +43,7 @@ The debug APK is normally produced at `app/build/outputs/apk/debug/app-debug.apk
 
 ## Official references
 
-- [NPCI: *99# and other mobile-payment milestones](https://www.npci.org.in/who-we-are/milestone)
-- [TRAI: 2022 mobile banking USSD tariff order announcement](https://www.trai.gov.in/sites/default/files/2024-08/PR_No.20of2022.pdf#page=1)
+- [*99# service background (official source)](https://www.npci.org.in/who-we-are/milestone)
+- [2022 mobile banking USSD tariff order (official source)](https://www.trai.gov.in/sites/default/files/2024-08/PR_No.20of2022.pdf#page=1)
 - [Android: dialer intent](https://developer.android.com/guide/components/intents-common#Phone)
-- [NPCI: UPI 123PAY guidelines](https://www.npci.org.in/uploads/UPI_OC_NO_209_FY_24_25_Guidelines_on_UPI_features_for_UPI_123_Pay_028aef71ad.pdf#page=1). 123PAY is a separate service, not an automatic fallback or proof that a particular SIM supports `*99#`. Get any access number or setup details directly from your bank or NPCI.
+- [Official guidelines for UPI by phone call](https://www.npci.org.in/uploads/UPI_OC_NO_209_FY_24_25_Guidelines_on_UPI_features_for_UPI_123_Pay_028aef71ad.pdf#page=1). This is a separate service, not an automatic fallback or proof that a particular SIM supports `*99#`. Get any access number or setup details directly from your bank.

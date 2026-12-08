@@ -222,7 +222,7 @@ public final class MainActivity extends Activity {
         add(panel,label("Try a fictional payment without dialing or writing a record.",15,MUTED,false));space(panel,10);
         act(panel,"Preview the demo",false,()->receive(Payment.DEMO_URI));
         space(page,13);
-        add(page,label("Independent app, not affiliated with NPCI, any bank or the Government of India. No server. No UPI PIN or SMS access. This app does not transfer money or confirm settlement.",13,MUTED,false));
+        add(page,label("Independent app. Not affiliated with any bank, payment network or government body. No server. No UPI PIN or SMS access. This app does not transfer money or confirm settlement.",13,MUTED,false));
     }
     private void requestScan(){
         if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED) startScan();
@@ -515,7 +515,7 @@ public final class MainActivity extends Activity {
         guide("01  Set up before you need it","Use the SIM tied to your bank account. Try *99# in your Phone app and follow the service's setup prompts. For PIN setup or reset, follow only your bank's official instructions.");
         guide("02  Mobile data off, signal on","Switch off Wi-Fi and mobile data, but keep your SIM enabled and airplane mode off for this step. Not every carrier, phone, or plan supports this USSD session.");
         guide("03  Follow the prompts","Choose Send Money, then the option for a UPI ID. Some menus don't support paste. Type the ID if needed, verify the bank-returned name and amount, and enter your PIN only in the official prompt.");
-        guide("04  Check before retrying","After a timeout, unclear response or lost signal, stop and check your bank's transaction history or official messages. Don't assume the transfer failed. If your carrier doesn't support *99#, ask your bank about official UPI 123PAY options.");
+        guide("04  Check before retrying","After a timeout, unclear response or lost signal, stop and check your bank's transaction history or official messages. Don't assume the transfer failed. If your carrier doesn't support *99#, ask your bank about other official ways to pay by phone.");
         guide("05  Limits and privacy","This helper accepts up to ₹5,000 per entry; your bank/service may apply lower limits. The app does not read PINs, SMS, bank logins or account balances. A bank-linked SIM and network service are still needed.");
     }
     private void guide(String title,String copy){
