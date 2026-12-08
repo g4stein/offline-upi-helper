@@ -1,4 +1,4 @@
-package dev.g4stein.shiftpay;
+package dev.g4stein.signalpay;
 
 import org.junit.Test;
 import static org.junit.Assert.*;

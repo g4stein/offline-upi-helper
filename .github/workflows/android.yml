@@ -17,8 +17,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      # Hosted Ubuntu 26.04 images no longer put sdkmanager on PATH.
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: false
       - name: Test, lint and build debug APK
         run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
       - name: Test the contract checker
@@ -27,7 +31,7 @@ jobs:
         run: >-
           python3 tools/check_contract.py
           --apk app/build/outputs/apk/debug/app-debug.apk
-          --build-tools "${ANDROID_HOME}/build-tools/35.0.0"
+          --build-tools "${ANDROID_HOME}/build-tools/36.0.0"
       - uses: actions/upload-artifact@v4
         with:
           name: signalpay-helper-test-apk

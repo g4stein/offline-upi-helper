@@ -59,7 +59,7 @@ class ApkTests(unittest.TestCase):
     @patch("check_contract.subprocess.run")
     @patch("check_contract.subprocess.check_output")
     def test_packaged_contract_and_required_notices(self, dump, verify):
-        dump.return_value = ("package: dev.g4stein.shiftpay\n"
+        dump.return_value = ("package: dev.g4stein.signalpay\n"
                              "uses-permission: name='android.permission.CAMERA'\n")
         with tempfile.TemporaryDirectory() as root:
             apk = Path(root) / "demo.apk"
